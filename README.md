@@ -14,6 +14,18 @@ Click **Try it as a guest** to do a lesson without signing up.
 
 ![A lesson in Patternly](docs/images/lesson.jpg)
 
+## Inspiration
+
+I wanted to try building an alternative to LeetCode. Grinding problems there, it's easy to end up memorizing
+solutions to specific questions instead of learning to spot the idea underneath. Then a new problem shows up in an
+interview and the memorized answers don't help. The skill that transfers is recognizing the pattern: "this is a
+sliding window", "this is a binary search over the answer".
+
+So Patternly flips the usual setup. Instead of writing code for a problem that's already labeled by topic, you get
+an everyday scenario with the pattern hidden, and you explain the idea in plain words before you're told what it's
+called. And instead of a long session every now and then, it's one short lesson a day with reviews spaced out over
+time, the way language apps build a habit.
+
 ## How a lesson works
 
 1. **Read a scenario.** A real-world problem with an algorithm pattern hidden inside. The pattern's name isn't
