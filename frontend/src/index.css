@@ -425,10 +425,16 @@ select:focus-visible {
 }
 
 .intro h2 {
-  font-size: clamp(2.5rem, 6.2vw, 4.5rem);
+  font-size: clamp(2.125rem, 10.5vw, 2.5rem);
   font-weight: 550;
   line-height: 1;
   letter-spacing: -0.045em;
+}
+
+@media (min-width: 600px) {
+  .intro h2 {
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+  }
 }
 
 .intro h2 .line {
@@ -550,6 +556,78 @@ select:focus-visible {
   align-self: center;
 }
 
+/* The cycling pattern name in the headline: each word rolls up out of the slot and the next rolls in. */
+.word-slot-track {
+  display: inline-grid;
+  vertical-align: bottom;
+}
+
+.word-slot-track > span {
+  grid-area: 1 / 1;
+  justify-self: start;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(0.35em);
+  filter: blur(4px);
+  transition:
+    opacity 0.5s var(--ease-out),
+    transform 0.5s var(--ease-out),
+    filter 0.5s var(--ease-out);
+}
+
+.word-slot-track > span.is-active {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.word-slot-track > span.is-leaving {
+  transform: translateY(-0.35em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-slot-track > span {
+    transition: none;
+  }
+}
+
+/* The three steps: each rule draws in from the left, then its text settles, one step after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .how li {
+    position: relative;
+    border-top-color: transparent;
+  }
+
+  .how li::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--border-strong);
+    transform-origin: left;
+    animation: draw 0.9s var(--ease-out) both;
+  }
+
+  .how li > * {
+    animation: settle 0.7s var(--ease-out) both;
+  }
+
+  .how li:nth-child(1)::before { animation-delay: 0.45s; }
+  .how li:nth-child(2)::before { animation-delay: 0.57s; }
+  .how li:nth-child(3)::before { animation-delay: 0.69s; }
+  .how li:nth-child(1) > * { animation-delay: 0.6s; }
+  .how li:nth-child(2) > * { animation-delay: 0.72s; }
+  .how li:nth-child(3) > * { animation-delay: 0.84s; }
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* Entrance: the headline lines rise out of their own masks, then the rest settles in. */
 @media (prefers-reduced-motion: no-preference) {
   .intro h2 .line > span {
@@ -561,17 +639,12 @@ select:focus-visible {
   }
 
   .intro .lede,
-  .how,
   .auth {
     animation: settle 0.8s var(--ease-out) both;
   }
 
   .intro .lede {
     animation-delay: 0.22s;
-  }
-
-  .how {
-    animation-delay: 0.32s;
   }
 
   .auth {

@@ -1,3 +1,8 @@
+import WordSlot from './WordSlot'
+
+// Real pattern names from the lessons, short enough to fit the headline's slot on a phone.
+const SLOT_WORDS = ['pattern', 'heap', 'quicksort', 'prefix sum', 'merge sort']
+
 const HOW = [
   { title: 'Read a scenario', text: 'A short, everyday problem with an algorithm pattern hidden inside.' },
   { title: 'Explain it', text: 'No code. The tutor checks your idea and hints without giving it away.' },
@@ -11,7 +16,10 @@ export default function Intro() {
       <h2>
         <span className="line">
           <span>
-            Spot the <span className="serif">pattern</span>
+            Spot the{' '}
+            <span className="serif">
+              <WordSlot words={SLOT_WORDS} />
+            </span>
           </span>
         </span>
         <span className="line">
