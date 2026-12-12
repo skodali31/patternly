@@ -56,11 +56,16 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
 
   if (!lesson) {
     return error ? (
-      <p className="error" role="alert">
+      <p className="alert" role="alert">
         {error}
       </p>
     ) : (
-      <p className="muted">Loading today's lesson…</p>
+      <div className="card skeleton" aria-busy="true" aria-label="Loading today's lesson">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
     )
   }
   const last = lesson.attempts.at(-1)
@@ -72,11 +77,25 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
       {lesson.status !== 'open' && lesson.reveal && (
         <RevealPanel reveal={lesson.reveal} status={lesson.status} nextReview={lesson.next_review} />
       )}
-      {[...lesson.attempts].reverse().map((a) => (
-        <Critique key={a.attempt} attempt={a} />
-      ))}
+      {last && <Critique attempt={last} />}
+      {/* Earlier tries fold away so the latest feedback and the answer box stay close together. */}
+      {lesson.attempts.length > 1 && (
+        <details className="earlier">
+          <summary>
+            Earlier tries <span className="muted">({lesson.attempts.length - 1})</span>
+          </summary>
+          <div className="stack">
+            {lesson.attempts
+              .slice(0, -1)
+              .reverse()
+              .map((a) => (
+                <Critique key={a.attempt} attempt={a} />
+              ))}
+          </div>
+        </details>
+      )}
       {error && (
-        <p className="error" role="alert">
+        <p className="alert" role="alert">
           {error}
         </p>
       )}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ApiError, api, getToken, setToken } from './api/client'
 import type { Me, Streak } from './api/types'
 import AuthForm from './components/AuthForm'
+import { Github } from './components/Icons'
 import Intro from './components/Intro'
 import LessonPage from './components/LessonPage'
 import Logo from './components/Logo'
@@ -95,6 +96,15 @@ export default function App() {
           <AuthForm onAuthed={signIn} />
         </main>
       )}
+      <footer className="footer">
+        <div className="footer-inner">
+          <span>One pattern a day, explained in your own words.</span>
+          <a href="https://github.com/skodali31/patternly">
+            <Github size={16} />
+            Source on GitHub
+          </a>
+        </div>
+      </footer>
     </>
   )
 }

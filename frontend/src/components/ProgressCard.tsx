@@ -1,4 +1,5 @@
 import type { Streak } from '../api/types'
+import { Check, Circle } from './Icons'
 
 /** The streak as three numbers, plus whether today counts yet. */
 export default function ProgressCard({ streak }: { streak: Streak }) {
@@ -20,6 +21,7 @@ export default function ProgressCard({ streak }: { streak: Streak }) {
         </div>
       </dl>
       <p className={`today ${streak.done_today ? 'done' : ''}`}>
+        {streak.done_today ? <Check size={16} /> : <Circle size={16} />}
         {streak.done_today ? "Today's lesson is done. See you tomorrow." : "Finish today's lesson to keep your streak."}
       </p>
     </aside>

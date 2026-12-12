@@ -1,4 +1,5 @@
 import type { Lesson, Reveal } from '../api/types'
+import { Calendar } from './Icons'
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
@@ -14,18 +15,27 @@ interface Props {
 export default function RevealPanel({ reveal, status, nextReview }: Props) {
   return (
     <section className="card reveal" aria-label="Pattern reveal">
-      <p className="eyebrow">{status === 'passed' ? 'Nice work. The pattern is' : 'Out of tries. The pattern is'}</p>
+      <p className="eyebrow-line">{status === 'passed' ? 'Nice work. The pattern is' : 'Out of tries. The pattern is'}</p>
       <h2>{reveal.pattern}</h2>
-      {reveal.summary && <p>{reveal.summary}</p>}
+      {reveal.summary && <p className="summary">{reveal.summary}</p>}
       <h3>One way to solve it</h3>
       <p className="prompt">{reveal.reference_solution}</p>
       <dl className="cost">
-        <dt>Time</dt>
-        <dd>{reveal.time_complexity}</dd>
-        <dt>Space</dt>
-        <dd>{reveal.space_complexity}</dd>
+        <div>
+          <dt>Time</dt>
+          <dd>{reveal.time_complexity}</dd>
+        </div>
+        <div>
+          <dt>Space</dt>
+          <dd>{reveal.space_complexity}</dd>
+        </div>
       </dl>
-      {nextReview && <p className="muted">This pattern comes back for review on {formatDate(nextReview)}.</p>}
+      {nextReview && (
+        <p className="next-review">
+          <Calendar size={16} />
+          This pattern comes back for review on {formatDate(nextReview)}.
+        </p>
+      )}
     </section>
   )
 }

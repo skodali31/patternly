@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { ApiError, api } from '../api/client'
+import { ArrowRight } from './Icons'
 
 function browserTimeZone(): string {
   try {
@@ -35,40 +36,45 @@ export default function AuthForm({ onAuthed }: { onAuthed: (token: string) => vo
 
   const isLogin = mode === 'login'
   return (
-    <form className="card auth" onSubmit={submit}>
-      <h2>{isLogin ? 'Log in' : 'Create an account'}</h2>
-      <label>
-        Email
-        <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-      </label>
-      <label>
-        Password
-        <input
-          type="password"
-          autoComplete={isLogin ? 'current-password' : 'new-password'}
-          required
-          minLength={isLogin ? undefined : 8}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <button type="submit" disabled={busy}>
-        {isLogin ? 'Log in' : 'Sign up'}
-      </button>
-      <button type="button" className="link" onClick={() => setMode(isLogin ? 'register' : 'login')}>
-        {isLogin ? 'New here? Create an account' : 'Have an account? Log in'}
-      </button>
-      <div className="guest-try">
-        <button type="button" className="secondary" disabled={busy} onClick={() => run(() => api.guest(browserTimeZone()))}>
+    <div className="card auth">
+      <div className="guest">
+        <h2>Try today's lesson</h2>
+        <p className="muted small">No sign-up needed. Your progress stays with a guest account on this browser.</p>
+        <button type="button" className="block" disabled={busy} onClick={() => run(() => api.guest(browserTimeZone()))}>
           Try it as a guest
+          <ArrowRight className="icon-nudge" />
         </button>
-        <p className="muted">No sign-up needed. Your progress stays with this guest account.</p>
       </div>
-    </form>
+      <p className="divider">or</p>
+      <form onSubmit={submit}>
+        <h2>{isLogin ? 'Log in' : 'Create an account'}</h2>
+        <label>
+          Email
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
+            required
+            minLength={isLogin ? undefined : 8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        {error && (
+          <p className="alert small" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="secondary block" disabled={busy}>
+          {isLogin ? 'Log in' : 'Sign up'}
+        </button>
+        <button type="button" className="link alt" onClick={() => setMode(isLogin ? 'register' : 'login')}>
+          {isLogin ? 'New here? Create an account' : 'Have an account? Log in'}
+        </button>
+      </form>
+    </div>
   )
 }

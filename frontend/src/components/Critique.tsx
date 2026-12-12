@@ -1,4 +1,5 @@
 import type { Attempt } from '../api/types'
+import { ArrowRight, Check, Lightbulb } from './Icons'
 
 const LEVEL_LABEL: Record<number, string> = { 1: 'Nudge', 2: 'Shape', 3: 'Strong clue' }
 
@@ -8,16 +9,22 @@ export default function Critique({ attempt }: { attempt: Attempt }) {
   const passed = attempt.verdict === 'pass'
   return (
     <section className={`card critique ${passed ? 'pass' : 'fail'}`} aria-label={`Feedback on try ${attempt.attempt}`}>
-      <h3>
-        Try {attempt.attempt}: {passed ? 'you got it' : 'not yet'}
-      </h3>
-      <p>
+      <header>
+        <span className="badge-icon">{passed ? <Check size={16} /> : <ArrowRight size={16} />}</span>
+        <h3>
+          Try {attempt.attempt}: {passed ? 'you got it' : 'not yet'}
+        </h3>
+      </header>
+      <p className="summary">
         You covered {hit} of {attempt.ideas_total} key ideas.
       </p>
       {hit > 0 && (
         <ul className="ideas">
           {attempt.ideas_hit.map((idea) => (
-            <li key={idea}>{idea}</li>
+            <li key={idea}>
+              <Check size={16} />
+              <span>{idea}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -29,7 +36,10 @@ export default function Critique({ attempt }: { attempt: Attempt }) {
       )}
       {!passed && attempt.hint && (
         <p className="hint">
-          <strong>{LEVEL_LABEL[attempt.hint_level ?? 1] ?? 'Hint'}:</strong> {attempt.hint}
+          <Lightbulb />
+          <span>
+            <strong>{LEVEL_LABEL[attempt.hint_level ?? 1] ?? 'Hint'}:</strong> {attempt.hint}
+          </span>
         </p>
       )}
     </section>

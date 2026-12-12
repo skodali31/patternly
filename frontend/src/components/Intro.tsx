@@ -1,25 +1,32 @@
 const HOW = [
   { title: 'Read a scenario', text: 'A short, everyday problem with an algorithm pattern hidden inside.' },
-  { title: 'Explain it in plain words', text: 'No code. The tutor checks your idea and nudges you without giving it away.' },
-  { title: 'Learn the pattern', text: 'See its name, a worked solution, and its cost. It comes back for review later.' },
+  { title: 'Explain it', text: 'No code. The tutor checks your idea and hints without giving it away.' },
+  { title: 'See the pattern', text: 'Get its name and a worked solution. It comes back for review days later.' },
 ]
 
 /** The signed-out pitch shown next to the login form. */
 export default function Intro() {
   return (
     <section className="intro">
-      <p className="kicker">About 10 minutes a day</p>
-      <h2>Learn one algorithm pattern a day by explaining it.</h2>
+      <h2>
+        <span className="line">
+          <span>
+            Spot the <span className="serif">pattern</span>
+          </span>
+        </span>
+        <span className="line">
+          <span>before it's named.</span>
+        </span>
+      </h2>
+      <p className="lede">
+        One ten-minute lesson a day. Explain how you'd solve an everyday problem in your own words, and get hints
+        that point the way without handing you the answer.
+      </p>
       <ol className="how">
-        {HOW.map((step, i) => (
+        {HOW.map((step) => (
           <li key={step.title}>
-            <span className="num" aria-hidden="true">
-              {i + 1}
-            </span>
-            <div>
-              <strong>{step.title}</strong>
-              <p>{step.text}</p>
-            </div>
+            <strong>{step.title}</strong>
+            <p>{step.text}</p>
           </li>
         ))}
       </ol>

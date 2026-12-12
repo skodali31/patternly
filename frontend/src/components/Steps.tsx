@@ -1,4 +1,5 @@
 import type { Lesson } from '../api/types'
+import { Check } from './Icons'
 
 const STEPS = ['Read', 'Explain', 'Reveal'] as const
 
@@ -12,7 +13,7 @@ export default function Steps({ status }: { status: Lesson['status'] }) {
         return (
           <li key={name} className={state} aria-current={state === 'current' ? 'step' : undefined}>
             <span className="dot" aria-hidden="true">
-              {state === 'done' ? '✓' : i + 1}
+              {state === 'done' ? <Check size={14} /> : i + 1}
             </span>
             {name}
           </li>
