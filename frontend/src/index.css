@@ -722,11 +722,19 @@ select:focus-visible {
   width: 32px;
   height: 1.5px;
   border-radius: 2px;
-  background: var(--border-strong);
+  background: linear-gradient(var(--accent), var(--accent)) left / 0% 100% no-repeat, var(--border-strong);
+  transition: background-size 0.7s var(--ease-move);
 }
 
 .steps li.done + li::before {
-  background: var(--accent);
+  background-size: 100% 100%;
+}
+
+.steps .dot {
+  transition:
+    background-color 0.3s var(--ease-out) 0.35s,
+    border-color 0.3s var(--ease-out) 0.35s,
+    color 0.3s var(--ease-out) 0.35s;
 }
 
 .steps .dot {
@@ -759,10 +767,22 @@ select:focus-visible {
 /* ---- Lesson ---- */
 
 .lesson h2 {
-  margin-top: 14px;
-  font-size: clamp(1.625rem, 3.2vw, 2.125rem);
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  margin-top: 18px;
+  font-size: clamp(1.75rem, 3.8vw, 2.625rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.meta .date {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+@media (max-width: 560px) {
+  .meta .date {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 .prompt {
@@ -943,6 +963,43 @@ select:focus-visible {
 
 .critique .summary {
   margin-top: 12px;
+}
+
+.meter {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+  max-width: 320px;
+}
+
+.meter span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  overflow: hidden;
+}
+
+.critique.pass .meter {
+  color: var(--pass);
+}
+
+.critique.fail .meter {
+  color: var(--fail);
+}
+
+.meter span::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.meter span.on::after {
+  transform: none;
 }
 
 .ideas {
@@ -1331,6 +1388,104 @@ select:focus-visible {
   border-radius: var(--radius-sm);
   background: var(--error-bg);
   color: var(--error);
+}
+
+/* ---- Lesson motion ---- */
+
+.answer {
+  position: relative;
+  overflow: hidden;
+}
+
+.answer::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  transform: translateX(-100%);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The page settles in on load: steps, then the scenario, then the answer box. */
+  .lesson-page > .steps,
+  .lesson-page > .lesson,
+  .lesson-page > .answer {
+    animation: settle 0.8s var(--ease-out) both;
+  }
+
+  .lesson-page > .lesson {
+    animation-delay: 0.08s;
+  }
+
+  .lesson-page > .answer {
+    animation-delay: 0.16s;
+  }
+
+  .side-col > * {
+    animation: settle 0.8s var(--ease-out) 0.2s both;
+  }
+
+  .side-col > :nth-child(2) {
+    animation-delay: 0.28s;
+  }
+
+  .side-col > :nth-child(3) {
+    animation-delay: 0.36s;
+  }
+
+  /* New feedback arrives: the card settles, the meter fills segment by segment, covered ideas check in. */
+  .lesson-page > .critique {
+    animation: settle 0.7s var(--ease-out) both;
+  }
+
+  .meter span.on::after {
+    animation: fill 0.5s var(--ease-out) both;
+    animation-delay: calc(0.25s + var(--i) * 0.09s);
+  }
+
+  .ideas li {
+    animation: settle 0.5s var(--ease-out) both;
+    animation-delay: calc(0.35s + var(--i) * 0.07s);
+  }
+
+  .critique.pass .badge-icon {
+    animation: pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+  }
+
+  /* While the tutor grades, a light sweeps along the top of the answer card. */
+  .answer.busy::before {
+    opacity: 1;
+    animation: sweep 1.4s var(--ease-move) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer.busy::before {
+    opacity: 1;
+    transform: none;
+    background: var(--accent);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
 }
 
 /* On narrow screens the sign-in card comes right after the pitch, so "Try it as a guest" is above the fold. */

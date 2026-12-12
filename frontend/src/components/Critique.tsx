@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import type { Attempt } from '../api/types'
 import { ArrowRight, Check, Lightbulb } from './Icons'
 
@@ -7,8 +8,23 @@ const LEVEL_LABEL: Record<number, string> = { 1: 'Nudge', 2: 'Shape', 3: 'Strong
 export default function Critique({ attempt }: { attempt: Attempt }) {
   const hit = attempt.ideas_hit.length
   const passed = attempt.verdict === 'pass'
+  const ref = useRef<HTMLElement>(null)
+
+  // The latest card stays mounted between tries, so replay its arrival (card, meter, ideas) when a new try lands.
+  useLayoutEffect(() => {
+    const animations = ref.current?.getAnimations?.({ subtree: true }) ?? []
+    for (const a of animations) {
+      a.cancel()
+      a.play()
+    }
+  }, [attempt.attempt])
+
   return (
-    <section className={`card critique ${passed ? 'pass' : 'fail'}`} aria-label={`Feedback on try ${attempt.attempt}`}>
+    <section
+      ref={ref}
+      className={`card critique ${passed ? 'pass' : 'fail'}`}
+      aria-label={`Feedback on try ${attempt.attempt}`}
+    >
       <header>
         <span className="badge-icon">{passed ? <Check size={16} /> : <ArrowRight size={16} />}</span>
         <h3>
@@ -18,10 +34,15 @@ export default function Critique({ attempt }: { attempt: Attempt }) {
       <p className="summary">
         You covered {hit} of {attempt.ideas_total} key ideas.
       </p>
+      <div className="meter" aria-hidden="true">
+        {Array.from({ length: attempt.ideas_total }, (_, i) => (
+          <span key={i} className={i < hit ? 'on' : ''} style={{ '--i': i } as React.CSSProperties} />
+        ))}
+      </div>
       {hit > 0 && (
         <ul className="ideas">
-          {attempt.ideas_hit.map((idea) => (
-            <li key={idea}>
+          {attempt.ideas_hit.map((idea, i) => (
+            <li key={idea} style={{ '--i': i } as React.CSSProperties}>
               <Check size={16} />
               <span>{idea}</span>
             </li>

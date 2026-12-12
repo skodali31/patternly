@@ -70,7 +70,7 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
   }
   const last = lesson.attempts.at(-1)
   return (
-    <div className="stack">
+    <div className="stack lesson-page">
       <Steps status={lesson.status} />
       <LessonCard lesson={lesson} />
       {/* When the lesson is over, the reveal goes first so it isn't buried under the earlier tries. */}
