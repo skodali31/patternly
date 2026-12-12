@@ -8,7 +8,7 @@ tells you which key ideas you got and gives you a hint for what's missing, witho
 you've got it, Patternly shows you the name of the pattern and a worked solution, then brings it back for review
 a few days later.
 
-### [Try it live →](https://d1gzfqnjgnrior.cloudfront.net)
+### [Try it live →](https://d1gzfqnjgnrior.cloudfront.net/?ref=github)
 
 Click **Try it as a guest** to do a lesson without signing up.
 
