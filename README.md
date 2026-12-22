@@ -118,6 +118,9 @@ More technical notes (time zones, email rendering, deployment, tracing) are in
 - The 60 sample answers were written to cover different kinds of answers, not collected from real learners, and
   were graded by one person. 60 is a small set.
 - The tutor's results vary a little from run to run.
+- The tutor now uses Claude Opus 5.6. The held-out and live results above were measured on Opus 5.5; Opus 5.6 has
+  only been checked on the development answers, where its grading matched
+  ([details](docs/evaluation.md#moving-to-claude-opus-56)).
 - It hasn't been tested with real learners over time, so there's no evidence yet that the daily habit works for
   anyone.
 - On the live demo, once the daily budget is used up, grading falls back to word matching, which is much weaker

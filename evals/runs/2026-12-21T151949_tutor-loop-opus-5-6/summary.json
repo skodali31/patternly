@@ -1,0 +1,47 @@
+{
+  "attempts": 94,
+  "errors": 0,
+  "answers": 40,
+  "first_attempt": {
+    "rubric_item_accuracy": 0.9598214285714286,
+    "rubric_items": 224,
+    "false_pass_rate": 0.0,
+    "false_fail_rate": 0.0,
+    "alternative_acceptance": 1.0,
+    "label_fail": 27,
+    "label_pass": 13,
+    "alternatives": 7
+  },
+  "verdict_flips_on_resubmit": 0,
+  "hints": {
+    "total": 81,
+    "by_level": {
+      "1": 27,
+      "2": 27,
+      "3": 27
+    },
+    "first_draft_leaky": 0,
+    "first_draft_leaks_by_kind": {},
+    "by_source": {
+      "tutor": 81
+    },
+    "delivered_leaky": 0
+  },
+  "tool_calls": {
+    "get_rubric": 94,
+    "read_history": 94,
+    "record_attempt": 94
+  },
+  "tool_calls_per_attempt": 3.0,
+  "turns_per_attempt": 2.0,
+  "cost": {
+    "total_usd": 1.6956496,
+    "per_attempt_usd": 0.018038825531914895,
+    "judge_usd": 0.0235864,
+    "cache_read_share_of_input": 0.8213713457768687
+  },
+  "latency_s": {
+    "p50": 8.212746228498872,
+    "p95": 10.500973037985386
+  }
+}

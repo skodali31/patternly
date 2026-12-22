@@ -14,13 +14,14 @@ from pydantic import BaseModel, Field, create_model
 
 from ..content.models import Scenario
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-opus-5-6"
 DEFAULT_EFFORT = "medium"
 MAX_TOKENS = 16_000
 
 # USD per million tokens: (input, output, cache read). Output includes thinking tokens.
 # Cache writes (5-minute TTL) cost 1.25x input. The Batch API halves everything.
 PRICES: dict[str, tuple[float, float, float]] = {
+    "claude-opus-5-6": (4.00, 20.00, 0.20),
     "claude-opus-5-5": (4.00, 20.00, 0.20),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10),
     "claude-haiku-5-5": (0.10, 0.50, 0.01),  # cache read assumed at 0.1x input; check the pricing page

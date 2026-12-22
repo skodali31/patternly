@@ -159,6 +159,27 @@ rubric-item accuracy 96.0% of 224, false-pass 0.0% of 27, false-fail 0.0% of 13,
 run can't show the softer rule itself. A spot check did: four new answers stating every core item but no minor
 ones all passed with the new prompt; the old prompt failed one of them (it left out when to stop).
 
+### Moving to Claude Opus 5.6
+
+On 2026-12-21 the tutor's default model changed from `claude-opus-5-5` to `claude-opus-5-6`, with the same prompts,
+effort (`medium`) and leak judge. One run each on the 40 development answers (94 attempts):
+
+| Metric | Opus 5.5 ([run](../evals/runs/2026-11-17T021709_tutor-loop-minor-items/summary.md)) | Opus 5.6 ([run](../evals/runs/2026-12-21T151949_tutor-loop-opus-5-6/summary.md)) |
+|---|---|---|
+| Rubric-item accuracy (first attempt) | 96.0% of 224 | 96.0% of 224 |
+| False-pass / false-fail rate | 0.0% of 27 / 0.0% of 13 | 0.0% of 27 / 0.0% of 13 |
+| Alternative-solution acceptance | 100% of 7 | 100% of 7 |
+| Hint first drafts the leak checker rejected | 3 of 81 | 0 of 81 |
+| Cost per attempt | $0.0197 | $0.0180 |
+| Latency per attempt | p50 10.8 s, p95 14.6 s | p50 8.2 s, p95 10.5 s |
+
+Grading was the same on this set. With one run each, on different days, the gaps in leaks, cost and latency could be
+noise. The sealed set hasn't been run on Opus 5.6, so the final results at the top and the live numbers below are for
+Opus 5.5.
+
+A few hints in both runs (1 of 81 on Opus 5.5, 2 of 81 on Opus 5.6) had a stray backslash before their quotation
+marks. The tutor now removes it before the hint is checked and shown.
+
 
 ## Live use
 
