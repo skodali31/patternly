@@ -69,3 +69,12 @@ test('a grading error is shown and the answer is kept', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent("couldn't grade")
   expect(screen.getByLabelText('Your explanation')).toHaveValue('my idea')
 })
+
+test('running out of tries drops the last hint but keeps the earlier ones', async () => {
+  const attempts = [attempt({ hint: 'An earlier hint.' }), attempt({ attempt: 2, hint: 'A leftover hint.' })]
+  vi.spyOn(api, 'today').mockResolvedValue(lesson({ status: 'revealed', attempts_left: 0, reveal, attempts }))
+  render(<LessonPage onStreak={vi.fn()} onUnauthorized={vi.fn()} />)
+  expect(await screen.findByRole('heading', { name: 'Try 2: not yet' })).toBeInTheDocument()
+  expect(screen.queryByText(/A leftover hint/)).not.toBeInTheDocument()
+  expect(screen.getByText(/An earlier hint/)).toBeInTheDocument()
+})

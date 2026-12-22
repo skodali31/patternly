@@ -4,8 +4,14 @@ import { ArrowRight, Check, Lightbulb } from './Icons'
 
 const LEVEL_LABEL: Record<number, string> = { 1: 'Nudge', 2: 'Shape', 3: 'Strong clue' }
 
+interface Props {
+  attempt: Attempt
+  /** The try that used up the lesson: the answer is on screen, so its hint has nothing left to lead to. */
+  final?: boolean
+}
+
 /** The tutor's feedback on one attempt: which key ideas the learner stated, and a hint if they failed. */
-export default function Critique({ attempt }: { attempt: Attempt }) {
+export default function Critique({ attempt, final = false }: Props) {
   const hit = attempt.ideas_hit.length
   const passed = attempt.verdict === 'pass'
   const ref = useRef<HTMLElement>(null)
@@ -55,7 +61,7 @@ export default function Critique({ attempt }: { attempt: Attempt }) {
           now (the demo's daily limit may have been reached). Full grading comes back later.
         </p>
       )}
-      {!passed && attempt.hint && (
+      {!passed && !final && attempt.hint && (
         <p className="hint">
           <Lightbulb />
           <span>

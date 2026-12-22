@@ -93,7 +93,7 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
         {lesson.status !== 'open' && lesson.reveal && (
           <RevealPanel reveal={lesson.reveal} status={lesson.status} nextReview={lesson.next_review} />
         )}
-        {last && <Critique attempt={last} />}
+        {last && <Critique attempt={last} final={lesson.status !== 'open'} />}
       </div>
       {/* Earlier tries fold away so the latest feedback and the answer box stay close together. */}
       {lesson.attempts.length > 1 && (
