@@ -7,7 +7,7 @@ const STEPS = ['Read', 'Explain', 'Reveal'] as const
 export default function Steps({ status }: { status: Lesson['status'] }) {
   const current = status === 'open' ? 1 : 3 // index of the active step; 3 means all done
   return (
-    <ol className="steps" aria-label="Lesson progress">
+    <ol className="steps glass" aria-label="Lesson progress">
       {STEPS.map((name, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'todo'
         return (

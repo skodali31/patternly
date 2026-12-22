@@ -22,7 +22,7 @@ export default function Critique({ attempt }: { attempt: Attempt }) {
   return (
     <section
       ref={ref}
-      className={`card critique ${passed ? 'pass' : 'fail'}`}
+      className={`panel critique ${passed ? 'pass' : 'fail'}`}
       aria-label={`Feedback on try ${attempt.attempt}`}
     >
       <header>

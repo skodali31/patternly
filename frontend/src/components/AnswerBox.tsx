@@ -34,7 +34,7 @@ export default function AnswerBox({ attemptsLeft, totalAttempts = 4, busy, onSub
   }
 
   return (
-    <form className={`card answer${busy ? ' busy' : ''}`} onSubmit={submit} aria-busy={busy}>
+    <form className={`panel answer${busy ? ' busy' : ''}`} onSubmit={submit} aria-busy={busy}>
       <label htmlFor="answer">Your explanation</label>
       <textarea
         id="answer"

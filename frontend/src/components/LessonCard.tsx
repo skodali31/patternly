@@ -12,7 +12,7 @@ function longDate(iso: string): string {
 
 export default function LessonCard({ lesson }: { lesson: Lesson }) {
   return (
-    <article className="card lesson">
+    <article className="panel lesson">
       <p className="meta">
         <span className={`chip ${lesson.kind}`}>{KIND_LABEL[lesson.kind]}</span> Today's lesson
         {lesson.date && <span className="date">{longDate(lesson.date)}</span>}

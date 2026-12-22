@@ -4,7 +4,7 @@ import { Check, Circle } from './Icons'
 /** The streak as three numbers, plus whether today counts yet. */
 export default function ProgressCard({ streak }: { streak: Streak }) {
   return (
-    <aside className="card progress" aria-label="Your progress">
+    <aside className="panel progress" aria-label="Your progress">
       <h3>Your progress</h3>
       <dl className="stats">
         <div>

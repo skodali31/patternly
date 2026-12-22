@@ -40,13 +40,26 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
     }
   }, [fail])
 
+  // After a try is graded, bring its result into view: the reveal if the lesson ended, else the feedback.
+  const result = useRef<HTMLDivElement>(null)
+  const submitted = useRef(false)
+  const tries = lesson?.attempts.length ?? 0
+  useEffect(() => {
+    if (!submitted.current) return
+    submitted.current = false
+    result.current?.focus({ preventScroll: true })
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    result.current?.scrollIntoView?.({ behavior: still ? 'auto' : 'smooth', block: 'start' })
+  }, [tries])
+
   async function submit(answer: string) {
     setBusy(true)
     setError(null)
     try {
-      const result = await api.submit(answer)
-      setLesson(result.lesson)
-      onStreak(result.streak)
+      const graded = await api.submit(answer)
+      submitted.current = true
+      setLesson(graded.lesson)
+      onStreak(graded.streak)
     } catch (err) {
       fail(err)
     } finally {
@@ -56,11 +69,13 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
 
   if (!lesson) {
     return error ? (
-      <p className="alert" role="alert">
-        {error}
-      </p>
+      <div className="panel">
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      </div>
     ) : (
-      <div className="card skeleton" aria-busy="true" aria-label="Loading today's lesson">
+      <div className="panel skeleton" aria-busy="true" aria-label="Loading today's lesson">
         <span />
         <span />
         <span />
@@ -70,21 +85,23 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
   }
   const last = lesson.attempts.at(-1)
   return (
-    <div className="stack lesson-page">
+    <div className="lesson-page">
       <Steps status={lesson.status} />
       <LessonCard lesson={lesson} />
       {/* When the lesson is over, the reveal goes first so it isn't buried under the earlier tries. */}
-      {lesson.status !== 'open' && lesson.reveal && (
-        <RevealPanel reveal={lesson.reveal} status={lesson.status} nextReview={lesson.next_review} />
-      )}
-      {last && <Critique attempt={last} />}
+      <div className="result" ref={result} tabIndex={-1}>
+        {lesson.status !== 'open' && lesson.reveal && (
+          <RevealPanel reveal={lesson.reveal} status={lesson.status} nextReview={lesson.next_review} />
+        )}
+        {last && <Critique attempt={last} />}
+      </div>
       {/* Earlier tries fold away so the latest feedback and the answer box stay close together. */}
       {lesson.attempts.length > 1 && (
         <details className="earlier">
           <summary>
             Earlier tries <span className="muted">({lesson.attempts.length - 1})</span>
           </summary>
-          <div className="stack">
+          <div>
             {lesson.attempts
               .slice(0, -1)
               .reverse()
@@ -95,9 +112,11 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
         </details>
       )}
       {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
+        <div className="panel">
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        </div>
       )}
       {lesson.status === 'open' && (
         <AnswerBox

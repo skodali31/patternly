@@ -6,6 +6,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
+    // quilt.test.ts checks the quilt against content/patterns.yaml, which is outside this folder.
+    fs: { allow: ['.', '../content'] },
     proxy: {
       '/api': {
         target: process.env.API_URL ?? 'http://127.0.0.1:8000',

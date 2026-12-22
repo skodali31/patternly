@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from html import escape
 
-ACCENT = "#2f5bea"
+ACCENT = "#1b45bd"
 TEXT = "#1d1d1b"
 MUTED = "#6b6a64"
 BORDER = "#e3e1da"

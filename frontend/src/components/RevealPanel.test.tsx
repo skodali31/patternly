@@ -17,3 +17,9 @@ test('different lead-in when revealed after running out of tries', () => {
   expect(screen.getByText('Out of tries. The pattern is')).toBeInTheDocument()
   expect(screen.queryByText(/comes back/)).not.toBeInTheDocument()
 })
+
+test('names in backticks are shown as code, without the backticks', () => {
+  render(<RevealPanel reveal={{ ...reveal, summary: 'Everything before `low` is done.' }} status="passed" nextReview={null} />)
+  expect(screen.getByText('low').tagName).toBe('CODE')
+  expect(screen.queryByText(/`/)).toBeNull()
+})

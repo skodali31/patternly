@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
-import { api } from '../api/client'
 import type { Review, Reviews } from '../api/types'
+import Patch from './Patch'
 
 const OUTCOME_LABEL: Record<Review['last_outcome'], string> = {
   clean: 'solved first try',
@@ -15,32 +14,23 @@ function when(iso: string): string {
 function Row({ r }: { r: Review }) {
   return (
     <li>
-      <span className="name">{r.name}</span>
-      <span className="muted">
-        {OUTCOME_LABEL[r.last_outcome]} · box {r.box} · {when(r.due)}
+      <Patch pattern={r.pattern} />
+      <span className="what">
+        <span className="name">{r.name}</span>
+        <span className="detail">
+          {OUTCOME_LABEL[r.last_outcome]} · box {r.box}
+        </span>
       </span>
+      <span className="when">{when(r.due)}</span>
     </li>
   )
 }
 
-/** Patterns the learner has finished, split into due now and coming up. Reloads when `version` changes. */
-export default function ReviewQueue({ version = 0 }: { version?: number }) {
-  const [reviews, setReviews] = useState<Reviews | null>(null)
-
-  useEffect(() => {
-    let live = true
-    api.reviews().then(
-      (r) => live && setReviews(r),
-      () => {},
-    )
-    return () => {
-      live = false
-    }
-  }, [version])
-
+/** Patterns the learner has finished, split into due now and coming up. */
+export default function ReviewQueue({ reviews }: { reviews: Reviews | null }) {
   if (!reviews || (reviews.due.length === 0 && reviews.upcoming.length === 0)) return null
   return (
-    <aside className="card reviews" aria-label="Review queue">
+    <aside className="panel reviews" aria-label="Review queue">
       <h3>Review queue</h3>
       {reviews.due.length > 0 && (
         <>

@@ -28,7 +28,7 @@ export default function ReminderSettings({ initial, timezone }: { initial: Remin
   }
 
   return (
-    <aside className="card reminders" aria-label="Reminder emails">
+    <aside className="panel reminders" aria-label="Reminder emails">
       <h3>Reminder emails</h3>
       <form onSubmit={save}>
         <label className="check">
@@ -61,7 +61,7 @@ export default function ReminderSettings({ initial, timezone }: { initial: Remin
           <span className="muted">({timezone})</span>
         </label>
         <div className="row">
-          <button type="submit" disabled={!changed || status === 'saving'}>
+          <button type="submit" className="secondary" disabled={!changed || status === 'saving'}>
             {status === 'saving' ? 'Saving…' : 'Save'}
           </button>
           {status === 'saved' && !changed && <span className="muted">Saved</span>}

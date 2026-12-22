@@ -36,7 +36,7 @@ export default function AuthForm({ onAuthed }: { onAuthed: (token: string) => vo
 
   const isLogin = mode === 'login'
   return (
-    <div className="card auth">
+    <div className="auth glass">
       <div className="guest">
         <h2>Try today's lesson</h2>
         <p className="muted small">No sign-up needed. Your progress stays with a guest account on this browser.</p>
