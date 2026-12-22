@@ -1,6 +1,6 @@
 /*
  * Two materials. Cloth: flat, square-edged colour panels and quilt blocks, which hold the content. Glass: the few
- * things that float above the cloth (navigation, the steps, sign-in, the lens, the reveal's name plate).
+ * things that float above the cloth (navigation, sign-in, the lens, the reveal's name plate).
  */
 
 :root {
@@ -44,6 +44,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
   --gutter: clamp(20px, 3.4vw, 52px);
+  --bar: 108px; /* room for the floating bar */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -634,42 +635,35 @@ input[type='checkbox'] {
   grid-template-columns: minmax(0, 1fr) minmax(330px, 31%);
 }
 
-/* A strip of the quilt runs along the top; the bar and the steps float on it. */
-.strip {
-  grid-column: 1 / -1;
-  display: flex;
-  height: 172px;
-  overflow: hidden;
-}
-
-.strip .patch {
-  flex: none;
-  height: 100%;
-}
-
 .side-col {
   border-left: 1px solid var(--line);
 }
 
+/* The bar floats over the page, so whatever comes first starts below it. */
+.steps,
+.main-col > .panel,
+.side-col > .panel:first-child {
+  padding-top: var(--bar);
+}
+
+/* A quiet line at the top of the scenario panel: ticked, filled, or still to come. */
 .steps {
-  position: absolute;
-  z-index: 2;
-  top: 92px;
-  left: clamp(12px, 2vw, 28px);
   display: flex;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 999px;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  padding-inline: var(--gutter);
+  background: var(--scenario);
   font: 600 17px/1 var(--display);
 }
 
 .steps li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px 0 12px;
-  border-radius: 999px;
+  gap: 9px;
+}
+
+.steps .todo {
+  color: var(--muted);
 }
 
 .steps .dot {
@@ -682,18 +676,14 @@ input[type='checkbox'] {
   font-size: 14px;
 }
 
-.steps .current {
+.steps .current .dot {
   background: var(--ink);
-  color: var(--paper);
-}
-
-.steps .done .dot {
-  background: var(--ink);
-  color: var(--paper);
+  color: var(--scenario);
   box-shadow: none;
 }
 
 .lesson {
+  padding-top: 34px;
   background: var(--scenario);
 }
 
@@ -1331,10 +1321,7 @@ code {
     animation-delay: 0.2s;
   }
 
-  .steps {
-    animation: settle 0.7s var(--ease-out) both;
-  }
-
+  .steps li,
   .lesson > * {
     animation: settle 0.7s var(--ease-out) both;
   }
@@ -1488,12 +1475,20 @@ code {
     padding-inline: var(--gutter);
   }
 
+  .side-col > .panel:first-child {
+    padding-top: 32px;
+  }
+
   .blocks {
     max-width: 520px;
   }
 }
 
 @media (max-width: 640px) {
+  :root {
+    --bar: 94px;
+  }
+
   .how {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1506,20 +1501,6 @@ code {
   .logo {
     font-size: 20px;
     gap: 9px;
-  }
-
-  .strip {
-    height: 148px;
-  }
-
-  .steps {
-    top: 80px;
-    right: 12px;
-    justify-content: space-between;
-  }
-
-  .steps li {
-    padding: 0 14px 0 8px;
   }
 
   .lesson .date {
@@ -1561,7 +1542,7 @@ code {
   }
 }
 
-@media (max-width: 359px) {
+@media (max-width: 379px) {
   .topbar-inner {
     padding: 0 14px 0 10px;
   }
@@ -1575,13 +1556,13 @@ code {
     font-size: 18px;
   }
 
-  .steps {
-    gap: 0;
-    font-size: 16px;
+  /* Also listed under Your progress. */
+  .freezes {
+    display: none;
   }
 
-  .steps li {
-    gap: 6px;
-    padding: 0 10px 0 6px;
+  .steps {
+    column-gap: 18px;
+    font-size: 16px;
   }
 }

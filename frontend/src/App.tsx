@@ -8,11 +8,9 @@ import LessonPage from './components/LessonPage'
 import Logo from './components/Logo'
 import ProgressCard from './components/ProgressCard'
 import ReminderSettings from './components/ReminderSettings'
-import Patch from './components/Patch'
 import Quilt from './components/Quilt'
 import ReviewQueue from './components/ReviewQueue'
 import StreakBadge from './components/StreakBadge'
-import { BLOCKS } from './quilt'
 import { useReviews } from './useReviews'
 
 export default function App() {
@@ -83,11 +81,6 @@ export default function App() {
       </header>
       {token ? (
         <main className="layout">
-          <div className="strip" aria-hidden="true">
-            {BLOCKS.map((b) => (
-              <Patch key={b.id} pattern={b.id} />
-            ))}
-          </div>
           <div className="main-col">
             <LessonPage onStreak={onStreak} onUnauthorized={signOut} />
           </div>
