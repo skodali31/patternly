@@ -195,6 +195,17 @@ def test_bad_record_is_rejected_then_fixed(content):
     assert errors[1]["is_error"] and "no hint" in errors[1]["content"]
 
 
+def test_double_escaped_quotes_are_cleaned(content):
+    s = content.scenarios["s1"]
+    client = ScriptedClient(
+        [response(record({"idea-a": True, "idea-b": False}, "fail", 'Make \\"combine\\" precise.'))]
+    )
+    history = InMemoryHistory()
+    r = run_attempt(client, s, "x", learner_id="u", history=history, checker=checker(content))
+    assert r.error is None and r.hint == 'Make "combine" precise.'
+    assert history.attempts("u", s.id)[0].hint == r.hint
+
+
 def test_leaky_hint_is_rewritten(content):
     s = content.scenarios["s1"]
     client = ScriptedClient(

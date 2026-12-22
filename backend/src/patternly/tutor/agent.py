@@ -256,7 +256,7 @@ class AttemptSession:
             calls = check_grade(_GradeShim(rec.items), self.scenario).items
         except (ValidationError, GradeError) as e:
             return f"Not recorded: {e}. Send exactly one call per rubric id from get_rubric.", True
-        hint = rec.hint.strip()
+        hint = rec.hint.strip().replace('\\"', '"')  # the model sometimes escapes quotes twice
         if rec.verdict not in ("pass", "fail"):
             return "Not recorded: verdict must be 'pass' or 'fail'.", True
         if rec.verdict == "pass" and hint:
