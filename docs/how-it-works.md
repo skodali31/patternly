@@ -58,9 +58,19 @@ How a day works:
   and a learner whose hour passed while the job was down still gets one later that day. Every email has an
   unsubscribe link.
 
-
 Tests (`uv run pytest`) run the whole flow through the API with a fake tutor against a scratch database:
 a full lesson, the streak growing across days, and a missed pattern coming back in the review queue.
+
+## The quilt
+
+Every pattern has a quilt block in `frontend/src/quilt.ts`, drawn from a few flat shapes that show how the pattern
+works (breadth-first search is rings spreading from the middle, a sliding window is a frame over a longer row). The
+learner's quilt has a fixed place for each of the 15, blank until a lesson on that pattern is graded and finished. A
+lesson that ends ungraded doesn't fill its place.
+
+Two rules keep it from spoiling a lesson. Nothing on the page may hint at today's pattern before the reveal, so the
+blank places aren't labeled and today's isn't marked. And a pattern in `content/patterns.yaml` without a block fails
+a test, so a new one can't ship with a stand-in.
 
 ## Demo limits
 
@@ -144,7 +154,7 @@ GitHub Actions runs three workflows on every push to `main` and every pull reque
 - **eval-gate:** fails if grading quality drops below the measured baselines. It's free (local models, no
   Claude API calls):
   - `patternly leak-check --max-missed 0 --max-flagged 1`: all 20 planted pattern-name and copied-solution
-    leaks are still caught, and no more than the 1 hand-written hint flagged today.
+    leaks are still caught, and no more than the 1 hand-written hint (of 180) flagged today.
   - `patternly retrieval-eval --methods hybrid --forms answer --min-hit3 0.825`: hybrid search keeps Hit@3 at
     82.5% or better on the 40 development answers.
 
@@ -162,11 +172,12 @@ development answers the prompts were tuned on. The false-pass rate, the number t
 pass teaches a wrong idea, stayed at 0% on both.
 
 **Hints that help without giving the answer away.** The tutor writes good hints, but sometimes too good: 4 of its
-first 81 drafts named the pattern or stated too much. The prompt forbids that, but a rule in the prompt wasn't enough, so every hint goes through a
-leak checker before the learner sees it (pattern name, 8+ words copied from the reference solution, and a judge
-model for "states too many missed ideas"), and a rejected hint goes back with the reason. The hard part is
-calibration: the checker catches all 40 planted leaks, but the judge also flags 18 of the 90 hand-written hints it was run on,
-so it's stricter than the hint ladders were written to be. That's still unresolved.
+first 81 drafts named the pattern or stated too much. The prompt forbids that, but a rule in the prompt wasn't
+enough, so every hint goes through a leak checker before the learner sees it (pattern name, 8+ words copied from the
+reference solution, and a judge model for "states too many missed ideas"), and a rejected hint goes back with the
+reason. The hard part is calibration: the checker catches all 40 planted leaks, but the judge also flags 18 of the
+90 hand-written hints it was run on, so it's stricter than the hint ladders were written to be. That's still
+unresolved.
 
 **Strict grading versus fair grading.** The first version failed any answer that left out a rubric item, so a
 correct explanation that never said "O(n)" failed. The obvious fix, "pass at 4 of 6 key ideas", looked fine until
@@ -192,6 +203,14 @@ every time zone, so a day still in progress somewhere isn't counted as missed.
 **Email that looks right in real inboxes.** Email clients ignore most CSS, and Gmail doesn't show SVG, so the
 reminder is built from tables with inline styles and a PNG logo, with a plain-text version alongside. Amazon SES
 starts in a sandbox where every recipient must verify their address first, which shapes how testers get added.
+
+**Questions that came back too soon.** With two scenarios per pattern, repeats were bound to happen, but the planner
+made them worse. It took unseen scenarios in id order and patterns in file order, so every new account started with
+the same lesson. And once no pattern was new or due, practice always went to the one due soonest, which for a missed
+pattern meant the same few scenarios within days. Now there are four scenarios per pattern, each learner's order
+comes from a hash of their id and the scenario's (so adding scenarios later doesn't reshuffle anyone), and practice
+looks for an unseen scenario in any pattern before it repeats one. Weak patterns still come back sooner, since
+that's the point of spaced repetition, so they run out of unseen scenarios first.
 
 **Deploying cheaply with no domain.** One t3.small behind CloudFront, using CloudFront's own HTTPS certificate,
 with no SSH (Session Manager only) and secrets generated on the instance or read from SSM. The local embedding

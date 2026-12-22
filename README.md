@@ -36,7 +36,14 @@ time, the way language apps build a habit.
 4. **See the pattern.** When you've got it (or after four tries), you see the pattern's name, a worked solution,
    and its cost. It comes back for review 5 to 7 days later, then at longer gaps.
 
-You can keep a daily streak and get a reminder email at the hour you choose if you haven't done that day's lesson.
+Each pattern has its own quilt block, drawn to show how the pattern works. Finishing a graded lesson sews that
+block into your quilt, which fills up as you work through all 15.
+
+![The reveal at the end of a lesson, with the pattern's quilt block](docs/images/reveal.jpg)
+
+There are 60 questions, four for each pattern, and everyone gets them in their own order. A review uses a question
+you haven't seen for as long as there's one left. You can keep a daily streak and get a reminder email at the hour
+you choose if you haven't done that day's lesson.
 
 ## What's interesting about it
 
@@ -64,8 +71,8 @@ And from the live site and the development set:
 
 | What was measured | Result |
 |---|---|
-| Time to grade an answer on the live site | 12.5 s typical, 19.0 s slowest (14 attempts from 2026-11-17 to 11-19, my own lessons and testing) |
-| Cost to grade an answer on the live site | $0.024 on average |
+| Time to grade an answer on the live site | 7.8 s typical, 11.3 s slowest (Opus 5.6, 8 test answers on 2026-12-22); 12.5 s and 19.0 s before that (Opus 5.5, 14 attempts in November, my own lessons and testing) |
+| Cost to grade an answer on the live site | $0.021 on average (Opus 5.6), $0.024 before that (Opus 5.5) |
 | Finding the right pattern note for an answer (top 3 results) | 82.5% with hybrid search, 77.5% with vector search alone |
 
 All the details, including how each number was measured, the runs behind it, and what didn't work, are in
@@ -110,16 +117,27 @@ costs money. Instead of hiding the app behind an invite code, the server tracks 
 switches to free word-matching grading past a daily budget. It also limits how many accounts one network can
 create. The site keeps working either way and tells you when an answer couldn't be fully graded.
 
+**A fallback that was unfair.** That word matching turned out to recognize only 6 of the 60 worked solutions, so
+someone with a correct answer could run out of tries and have the pattern marked as missed. Loosening the matching
+let wrong answers through. So now it can only confirm an answer, never fail one: anything it can't match is "not
+graded", costs no try, and leaves the review schedule alone.
+
+**Questions that came back too soon.** Doing the lessons myself, I kept seeing the same ones. There were only 30,
+but that wasn't the whole problem: every account got them in the same fixed order, and practice days kept
+returning to the weakest pattern even when other questions had never been shown. I doubled the question bank, gave
+each learner their own order, and made practice use unseen questions first.
+
 More technical notes (time zones, email rendering, deployment, tracing) are in
 [docs/how-it-works.md](docs/how-it-works.md#engineering-notes).
 
 ## Limits
 
 - The 60 sample answers were written to cover different kinds of answers, not collected from real learners, and
-  were graded by one person. 60 is a small set.
+  were graded by one person. 60 is a small set, and it covers 10 of the 60 questions, one for each of 10 patterns.
+  The other 50 questions have no hand-graded answers, so the grading results don't speak for them.
 - The tutor's results vary a little from run to run.
-- The tutor now uses Claude Opus 5.6. The held-out and live results above were measured on Opus 5.5; Opus 5.6 has
-  only been checked on the development answers, where its grading matched
+- The tutor now uses Claude Opus 5.6. The held-out results above were measured on Opus 5.5. Opus 5.6 has only been
+  checked on the development answers, where its grading matched, and on 8 test answers on the live site
   ([details](docs/evaluation.md#moving-to-claude-opus-56)).
 - It hasn't been tested with real learners over time, so there's no evidence yet that the daily habit works for
   anyone.
@@ -148,7 +166,7 @@ Local development, the API endpoints, demo limits, tracing, and CI are covered i
 
 | Folder | What's in it |
 |---|---|
-| [`content/`](content/) | The lessons: 15 patterns, 60 scenarios with their key ideas and hints, pattern notes, and the 60 graded sample answers |
+| [`content/`](content/) | The lessons: 15 patterns, 60 scenarios with their key ideas and hints, pattern notes, and 60 graded sample answers (six each for 10 of the scenarios) |
 | [`backend/`](backend/) | The Python API, the tutor, the hint checker, the learning schedule, and the evaluation tools |
 | [`frontend/`](frontend/) | The React web app |
 | [`evals/runs/`](evals/runs/) | Saved results from every evaluation run |

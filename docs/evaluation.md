@@ -12,7 +12,7 @@ links to a saved run in [`evals/runs/`](../evals/runs/). Paths in links are rela
 | Alternative-solution recognition | 100% (3 of 3 in every run) | 3 sealed alternative answers |
 | Hint leak rate | 0 of 117 delivered hints flagged; 2 of 117 first drafts rejected and rewritten | 39 hints per run, 3 runs |
 | Retrieval hit rate (vector vs. hybrid + rerank) | Hit@3 77.5% vector, 82.5% hybrid, 82.5% hybrid + rerank | 40 development answers |
-| p95 latency / cost per attempt | Eval runs: p95 14.7–15.6 s, $0.017–0.020 per attempt. Live site: p50 12.5 s, p95 19.0 s, $0.024 mean ($0.035 max) per attempt | Eval: 46 attempts per run. Live: 14 attempts from 2026-11-17 to 2026-11-19, my own lessons and testing |
+| p95 latency / cost per attempt | Eval runs: p95 14.7–15.6 s, $0.017–0.020 per attempt. Live site: p50 12.5 s, p95 19.0 s, $0.024 mean ($0.035 max) per attempt. For Opus 5.6 on the live site, see [Live use](#live-use) | Eval: 46 attempts per run. Live: 14 attempts from 2026-11-17 to 2026-11-19, my own lessons and testing |
 
 The first four rows are from the tutor loop (`claude-opus-5-5`, effort `medium`, leak judge `claude-haiku-5-5`)
 on the 20 sealed answers, run three times on 2026-11-16 after development was finished. False-fail rate was 0.0%
@@ -22,7 +22,9 @@ on the 20 sealed answers, run three times on 2026-11-16 after development was fi
 [3](../evals/runs/2026-11-16T170310_sealed-final-run3/summary.md). Model cost for the three runs: $2.53 for the tutor
 plus $0.04 for the leak judge.
 
-Two caveats. The leak rate is measured by the same checker (pattern name, copied solution, model judge) that
+Three caveats. The labeled answers cover 10 of the 60 scenarios, one for each of 10 patterns. The other 50 scenarios,
+including every one for backtracking, Dutch national flag, monotonic stack, prefix sums, and quicksort, have no
+labeled answers, so none of these grading numbers were measured on them. The leak rate is measured by the same checker (pattern name, copied solution, model judge) that
 screens hints before delivery, so it shows the screen works, not that a human would find no leaks; on its own the
 judge also flagged 18 of 90 hand-written hints, so it errs toward flagging. Retrieval was only measured on the
 development answers. The live numbers come from the server's traces (`patternly trace-report --since 2026-11-17`):
@@ -123,6 +125,9 @@ It catches every planted leak but is strict: the judge flags 20% of the hand-wri
 hints that state two ideas. Either the judge over-reads hints or the level rules are tighter than the
 hand-written ladders; this hasn't been resolved.
 
+The question bank has since doubled, and with it the hand-written hints, to 180. The 90 newer ones have been through
+the free checks (pattern name and copied solution), which flag 1 of the 180, but not the judge.
+
 The tutor on the 40 development answers, each failing answer resubmitted until it had a level 1, 2, and 3
 hint (94 attempts). Run:
 [`evals/runs/2026-11-10T211147_tutor-loop-v1`](../evals/runs/2026-11-10T211147_tutor-loop-v1/summary.md).
@@ -146,7 +151,7 @@ is one run, so the accuracy difference from the baseline is within run-to-run no
 
 The first version failed any answer that left out a rubric item, even one like "states the O(n) cost". For this
 run, 59 of the 169 items were marked minor: cost statements, the framing ("treat the grid as a graph"), "why it works"
-explanations, and edge-case details. A correct answer that states every core item passes without them, and
+explanations, and edge-case details. (With 60 scenarios it's now 128 of 350.) A correct answer that states every core item passes without them, and
 hints only aim at core items. A simple count ("pass at 4 of 6") was tried on paper first and rejected: on the
 development labels it would have passed 5 of 27 failing answers (all missing the key idea) and failed 5 of 13
 valid alternatives.
@@ -174,14 +179,34 @@ effort (`medium`) and leak judge. One run each on the 40 development answers (94
 | Latency per attempt | p50 10.8 s, p95 14.6 s | p50 8.2 s, p95 10.5 s |
 
 Grading was the same on this set. With one run each, on different days, the gaps in leaks, cost and latency could be
-noise. The sealed set hasn't been run on Opus 5.6, so the final results at the top and the live numbers below are for
-Opus 5.5.
+noise. The sealed set hasn't been run on Opus 5.6, so the final results at the top are for Opus 5.5. The live site has
+used Opus 5.6 since 2026-12-21; what little it has graded there is under [Live use](#live-use).
 
 A few hints in both runs (1 of 81 on Opus 5.5, 2 of 81 on Opus 5.6) had a stray backslash before their quotation
 marks. The tutor now removes it before the hint is checked and shown.
 
 
 ## Live use
+
+### On Opus 5.6
+
+On 2026-12-22 (UTC) the live site graded 8 answers with the tutor. All of them were test submissions from three
+scripted guest lessons, not real learners, so they say something about speed and cost and only a little about grading:
+
+| | Opus 5.6 (8 attempts) | Opus 5.5 (14 attempts) |
+|---|---|---|
+| Latency per attempt | p50 7.8 s, slowest 11.3 s | p50 12.5 s, slowest 19.0 s |
+| Cost per attempt | $0.021 mean, $0.026 max | $0.024 mean, $0.035 max |
+
+- **Right and wrong answers.** Two reference solutions passed, for two of the newer scenarios (splicing cables, and
+  crossing out digits). Six vague or wrong answers failed.
+- **Hints.** None of the six hints named the pattern, and each was a level stronger than the one before, up to level 3.
+- **Spending.** $0.16 in total. No attempt fell back to word matching.
+
+The numbers come from `patternly trace-report --since 2026-12-21` on the server. The answers and the days differ
+between the two columns, so this isn't a controlled comparison of the models.
+
+### On Opus 5.5
 
 Between 2026-11-17 and 2026-11-19 the live site graded 14 attempts with the tutor: 11 from three of my own daily
 lessons and 3 test submissions. These are observations from a handful of attempts, not measurements:
@@ -213,7 +238,7 @@ GitHub Actions runs three workflows on every push to `main` and every pull reque
 - **eval-gate:** fails if grading quality drops below the measured baselines. It's free (local models, no
   Claude API calls):
   - `patternly leak-check --max-missed 0 --max-flagged 1`: all 20 planted pattern-name and copied-solution
-    leaks are still caught, and no more than the 1 hand-written hint flagged today.
+    leaks are still caught, and no more than the 1 hand-written hint (of 180) flagged today.
   - `patternly retrieval-eval --methods hybrid --forms answer --min-hit3 0.825`: hybrid search keeps Hit@3 at
     82.5% or better on the 40 development answers.
 
