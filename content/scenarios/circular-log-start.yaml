@@ -1,0 +1,28 @@
+id: circular-log-start
+pattern: binary-search
+title: Where a circular log begins
+prompt: |
+  A flight recorder saves entries in a fixed block of memory with a million slots. Once it's full, it wraps around and overwrites the oldest entries. So reading the slots in order, the timestamps usually climb to some point, drop once, and climb again. Every slot is full and all timestamps are different. Reading one slot over the debug cable takes a second. Find the slot with the oldest entry using as few reads as possible.
+rubric:
+- id: two-runs
+  idea: Notices that the slots form two climbing runs and that everything in the first run is newer than everything in the second, so the oldest entry is where the second run starts.
+- id: test-middle
+  idea: Reads the slot in the middle of the remaining range.
+- id: compare-with-end
+  idea: Compares the middle entry with the last one in the range (or a similar fixed point) to tell which run the middle is in.
+- id: discard-half
+  idea: If the middle is newer than the end, the oldest entry is after the middle. Otherwise it's the middle or before it. Drops the other half and repeats.
+- id: not-wrapped
+  minor: true
+  idea: Still gives the right answer when the log hasn't wrapped and slot 0 is the oldest.
+- id: log-cost
+  minor: true
+  idea: Needs about 20 rounds for a million slots instead of up to a million reads.
+hints:
+- Reading one slot tells you a timestamp. What would you compare it with to learn whether it was written before or after the wrap?
+- Every entry before the drop is newer than every entry after it. If you read the middle slot and the last slot, can you tell which side of the middle the drop is on?
+- If the middle entry is newer than the last one, the drop is somewhere after the middle. If it isn't, there's no drop from the middle onward. Which part can you rule out each time, and should the middle slot itself stay in the running?
+reference_solution: |
+  Keep low = 0 and high = n - 1. While low < high, read slot mid = (low + high) / 2 and compare it with slot high. If mid is newer, the wrap point is to its right, so set low = mid + 1. Otherwise mid through high is a single climbing run, so the oldest entry is at mid or earlier and high = mid. When low equals high, that slot is the oldest. A million slots take about 20 rounds.
+time_complexity: O(log n) reads
+space_complexity: O(1)

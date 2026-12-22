@@ -1,0 +1,28 @@
+id: sorting-a-linked-record-chain
+pattern: merge-sort
+title: Sorting records you can only follow forward
+prompt: |
+  An old medical system stores patient records as a chain. Each record points to the next one, and the only way to find a record is to follow the chain from the start. Sort the chain by patient ID without copying the records into an array. There are a few million of them.
+rubric:
+- id: find-middle
+  idea: Cuts the chain in half, for example by moving one pointer a step at a time and another two steps at a time.
+- id: sort-halves
+  idea: Sorts each half in the same way, down to pieces with one record.
+- id: join-sorted
+  idea: Joins two sorted chains by repeatedly taking the smaller of the two front records.
+- id: relink
+  idea: Joins them by changing which record each one points to, so no records are copied.
+- id: why-it-fits
+  minor: true
+  idea: Explains that this only ever walks forward, while methods that jump to arbitrary positions are slow on a chain.
+- id: cost
+  minor: true
+  idea: O(n log n) time, with only O(log n) extra memory for the recursion.
+hints:
+- Jumping to a random spot in a chain is slow, but walking along it is cheap. What can you do with two chains if you only look at the record at the front of each?
+- If two chains were each already in order, you could zip them into one by comparing their front records. So where could two sorted chains come from?
+- Cut the chain in the middle and treat each half the same way until the pieces are tiny. How can two pointers moving at different speeds find the middle? And what has to change inside each record when you join two halves?
+reference_solution: |
+  A chain with zero or one record is already sorted. Otherwise, move a slow pointer one step for every two steps of a fast pointer; when the fast one reaches the end, the slow one is at the middle. Cut the chain there and sort both halves with this same procedure. Then join them: keep attaching whichever front record has the smaller ID to the end of the result, and when one half runs out, attach the rest of the other.
+time_complexity: O(n log n)
+space_complexity: O(log n) for the recursion

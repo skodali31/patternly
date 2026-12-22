@@ -1,0 +1,28 @@
+id: matching-keys-and-locks
+pattern: quicksort
+title: Matching a box of keys to locks
+prompt: |
+  A museum has a box of n keys and a box of n locks, all different sizes, and each key opens exactly one lock. Trying a key in a lock tells you whether the key is too small, too big, or fits. You can't tell by eye which of two keys is bigger, and the same goes for two locks. Match them all without trying every key in every lock.
+rubric:
+- id: try-one-key
+  idea: Picks one key and tries it in every lock in the group, which finds its lock.
+- id: split-locks
+  idea: Uses those same tries to split the other locks into smaller ones and bigger ones.
+- id: split-keys
+  idea: Tries the lock that fit with every other key, to split the keys into smaller ones and bigger ones too.
+- id: repeat-sides
+  idea: Matches the smaller keys with the smaller locks and the bigger keys with the bigger locks, each in the same way.
+- id: why-both
+  minor: true
+  idea: Explains that the keys have to be split using a lock, since two keys can't be compared directly.
+- id: cost
+  minor: true
+  idea: About n log n tries on average if the key is picked at random, and n^2 in the worst case.
+hints:
+- Take one key and try it in every lock. Besides finding its match, what else did you learn about the other locks?
+- Now the locks are in two piles, smaller and bigger than the one that fit. You'd like the keys in two matching piles. What are you holding that could sort them?
+- Use the lock that fit to divide the remaining keys. After that, small keys only ever need small locks and big keys only need big ones. What do you do with each pair of piles, and why does it help to choose the key at random?
+reference_solution: |
+  Pick a random key and try it in all the locks. One lock fits, and the rest go into a pile of smaller locks and a pile of larger locks. Then try the matching lock on every other key, which gives a pile of smaller keys and a pile of larger keys. Set the matched pair aside. Repeat the whole thing with the two smaller piles, then with the two larger piles, until every pile is empty. Random picks usually split the piles fairly evenly.
+time_complexity: O(n log n) tries on average, O(n^2) worst
+space_complexity: O(n) for the piles

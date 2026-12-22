@@ -1,0 +1,28 @@
+id: fewest-charging-bays
+pattern: heap
+title: Fewest charging bays for a day of bookings
+prompt: |
+  An electric bus depot has tomorrow's charging bookings, each with a start time and an end time. A bay can take a new bus as soon as the previous one leaves. What's the smallest number of bays that can handle every booking?
+rubric:
+- id: sort-by-start
+  idea: Goes through the bookings in order of start time.
+- id: earliest-to-free
+  idea: Sees that for each new booking, only the bay that frees up earliest needs to be checked.
+- id: min-by-end
+  idea: Keeps the end times of the bays in use in a min-heap, so the earliest one is on top.
+- id: reuse-or-add
+  idea: Reuses that bay if its end time is at or before the new start; otherwise adds a bay. Either way, stores the new end time.
+- id: answer
+  minor: true
+  idea: The answer is the largest number of bays in use at the same time.
+- id: cost
+  minor: true
+  idea: O(n log n) for sorting and for updating the end times.
+hints:
+- Go through the bookings in the order they start. When a bus arrives, what do you need to know about the bays that are in use?
+- You don't need to check every bay when a bus arrives. Which single bay is the best one to ask about?
+- The bay that empties first is the only one worth checking. Keep the end times in a structure that always has the earliest one ready. What do you do if that bay is free in time, and what do you do if it isn't?
+reference_solution: |
+  Sort the bookings by start time and keep a min-heap of end times, one for each bay. For each booking, if the top of the heap is at or before its start, pop it, because that bay is free again. Then push this booking's end time. A new bay is only added when even the earliest one to finish is still busy. Each booking removes at most one end time and adds one, so the heap never shrinks and its final size is the number of bays.
+time_complexity: O(n log n)
+space_complexity: O(n)

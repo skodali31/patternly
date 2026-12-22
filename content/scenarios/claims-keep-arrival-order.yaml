@@ -1,0 +1,28 @@
+id: claims-keep-arrival-order
+pattern: merge-sort
+title: Sorting claims without losing their order
+prompt: |
+  An insurer sorts 20 million claims by amount every night. Claims with the same amount must stay in the order they arrived. The job has a fixed time slot, so it can't be slow on unlucky inputs, and there's plenty of spare memory. Describe a sorting method that meets all of this, and explain why it does.
+rubric:
+- id: split
+  idea: Splits the list in half and sorts each half the same way, down to single claims.
+- id: combine
+  idea: Combines two sorted halves by repeatedly taking the smaller of the two front claims.
+- id: tie-goes-left
+  idea: When the two front amounts are equal, takes the claim from the left half, which is what keeps the arrival order.
+- id: steady-time
+  idea: Explains that the halves are always even, so there are about log n levels of n work each, O(n log n) for any input.
+- id: why-not-pivot
+  minor: true
+  idea: Notes that sorting in place around a chosen value can be slow on unlucky inputs and can reorder equal claims.
+- id: spare-memory
+  minor: true
+  idea: Uses O(n) spare memory for the combining step, which is allowed here.
+hints:
+- Suppose the first half of the claims and the second half were each already sorted. How would you combine them into one sorted list?
+- Combining two sorted lists means comparing their front claims over and over. What should happen when both amounts are the same?
+- To get sorted halves in the first place, split each half again, and keep going until a piece has one claim. About how many times can 20 million be halved, and does that number depend on the order the claims arrive in?
+reference_solution: |
+  Split the list into two halves, sort each with this same method, and merge them into a spare array by taking the front claim with the smaller amount each time. On a tie, take the one from the left half. It arrived earlier, so equal amounts keep their order. The list is always cut in the middle, so there are about 25 levels, and each level handles every claim once. That's O(n log n) no matter how the input is arranged.
+time_complexity: O(n log n), even in the worst case
+space_complexity: O(n)

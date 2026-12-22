@@ -1,0 +1,28 @@
+id: one-time-median-price
+pattern: quicksort
+title: One median, no full sort
+prompt: |
+  A housing report needs the median price of 50 million sales, just once. The prices are already in memory in one array, and you're allowed to rearrange them. Sorting the whole array would work, but it does far more than you need. Describe a faster way to get only the middle value. (With an even count, use the lower of the two middle prices.)
+rubric:
+- id: pivot
+  idea: Picks one price as a pivot.
+- id: partition
+  idea: Rearranges the range so lower prices are on the pivot's left and higher ones on its right, which puts the pivot in its final sorted position.
+- id: compare-position
+  idea: Compares the pivot's position with the middle position to see where the median must be.
+- id: one-side-only
+  idea: Continues only in the side that contains the middle position and leaves the other side alone.
+- id: random-why
+  minor: true
+  idea: Picks the pivot at random so that lopsided splits, which lead to O(n^2), are very unlikely.
+- id: cost
+  minor: true
+  idea: O(n) on average, because the part that's left keeps shrinking, compared with O(n log n) for a full sort.
+hints:
+- If someone told you exactly how many prices are lower than one particular price, could you tell whether it's the median?
+- Pick one price and move everything cheaper to its left and everything more expensive to its right. What do you now know about that price's place in the sorted order?
+- If that price landed left of the middle, which part must hold the median? Repeat in that part alone. Why does leaving the other part untouched save so much work, and what could go wrong if you always picked the first price?
+reference_solution: |
+  Let k be the middle index. Choose a random pivot in the current range and partition: smaller prices go to the left, larger ones to the right, and the pivot ends up between them at index p. If p equals k, the pivot is the median. If k is less than p, repeat on the left part; otherwise repeat on the right part. The work is about n + n/2 + n/4 and so on, which adds up to roughly 2n on average splits.
+time_complexity: O(n) average, O(n^2) worst
+space_complexity: O(1) with a loop

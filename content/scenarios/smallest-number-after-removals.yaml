@@ -1,0 +1,31 @@
+id: smallest-number-after-removals
+pattern: monotonic-stack
+title: Smallest number after crossing out digits
+prompt: |
+  A puzzle app shows a long number and asks you to cross out exactly k of its digits. The digits that stay keep their order. What's the smallest number you can leave? The number can be thousands of digits long, so trying every choice is out of the question.
+rubric:
+- id: early-digits-matter
+  minor: true
+  idea: Explains that digits further left count the most, so the early digits should be as small as possible.
+- id: smaller-follows
+  idea: Sees that crossing out a digit helps when the digit after it is smaller.
+- id: keep-on-stack
+  idea: Goes left to right, keeping the digits chosen so far on a stack.
+- id: pop-larger
+  idea: Before adding a digit, removes larger digits from the top of the stack while there are crossings left, and possibly several in a row.
+- id: leftover-crossings
+  idea: If crossings are left after the last digit, removes digits from the end.
+- id: leading-zeros
+  minor: true
+  idea: Drops zeros from the front of the result, leaving 0 if nothing remains.
+- id: linear
+  minor: true
+  idea: Each digit is added once and removed at most once, so it's O(n).
+hints:
+- Take the number 4913 with one digit to cross out. Which digit would you pick, and what made it the right one?
+- Crossing out a digit pays off when the digit right after it is smaller. Once you've crossed one out, which digit should you look at again?
+- Go left to right, holding on to the digits you've kept so far. When a smaller digit comes along, which of the kept ones should go, and when do you stop? What if you reach the end and still have digits left to cross out?
+reference_solution: |
+  Read the digits from left to right with a stack. Before pushing a digit, pop the top while it's larger than the new digit and there are still removals to spend. Then push the digit. If removals are left at the end, the digits on the stack never go down from left to right, so pop the remaining ones from the end. Finally strip any zeros at the front, and answer 0 if nothing is left.
+time_complexity: O(n)
+space_complexity: O(n)

@@ -1,0 +1,29 @@
+id: shortest-errand-stretch
+pattern: sliding-window
+title: Shortest walk that covers every errand
+prompt: |
+  A long shopping street has thousands of shops in a row, each with a type such as bakery, pharmacy, or bank. You have a list of errands, and each one needs a certain type of shop. Find the shortest unbroken stretch of the street that has at least one shop of every type you need.
+rubric:
+- id: contiguous-range
+  minor: true
+  idea: Treats the stretch as a range with a left end and a right end.
+- id: need-counts
+  idea: Keeps a count of each needed shop type inside the current stretch, and knows when every needed type is covered.
+- id: expand-until-covered
+  idea: Moves the right end forward until the stretch covers every needed type.
+- id: shrink-while-covered
+  idea: While the stretch still covers everything, records its length if it's the shortest so far and moves the left end forward, stopping when a needed type is lost.
+- id: impossible
+  minor: true
+  idea: Reports that no stretch works if the whole street never covers the list.
+- id: linear-time
+  minor: true
+  idea: Each shop enters and leaves the stretch at most once, so it's O(n).
+hints:
+- Suppose you've found one stretch that covers every errand. It might start earlier than it needs to. How would you trim it?
+- Keep one stretch with two ends. Which end should move when the stretch is missing a type of shop, and which end should move when it already has everything?
+- Keep a count for each type you need and a number saying how many types are covered. While all of them are covered, compare the length with your best and drop the leftmost shop. What tells you it's time to stop dropping shops?
+reference_solution: |
+  Start with left = 0, a count of 0 for each needed type, and covered = 0. For each shop at position right, if its type is needed, add one to its count, and if that count just became 1, add one to covered. While covered equals the number of needed types, save left..right if it's the shortest so far, then take the shop at left out: lower its count if the type is needed, lower covered if that count reaches 0, and move left forward. If nothing was ever saved, the street can't cover the list.
+time_complexity: O(n)
+space_complexity: O(k) for k needed types

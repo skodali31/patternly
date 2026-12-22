@@ -1,0 +1,29 @@
+id: rainfall-map-rectangles
+pattern: prefix-sum
+title: Rainfall inside any rectangle
+prompt: |
+  A weather service has a map divided into a grid of 5,000 by 5,000 cells, with the rainfall in each cell. Visitors drag a rectangle on the map and expect to see the total rainfall inside it immediately, however big it is. The map changes once a day. How would you prepare the data?
+rubric:
+- id: corner-totals
+  idea: Builds a table where each entry is the total rainfall in the rectangle from the map's top-left corner to that cell.
+- id: build-table
+  idea: 'Fills in each entry from its neighbors: the cell itself, plus the entry above, plus the entry to the left, minus the entry diagonally up-left.'
+- id: four-lookups
+  idea: 'Answers a rectangle with four entries: the total up to its bottom-right corner, minus the part above it, minus the part to its left, plus the corner piece.'
+- id: why-add-back
+  minor: true
+  idea: Explains that the corner piece is added back because it was taken away twice.
+- id: map-edges
+  minor: true
+  idea: Handles rectangles that touch the top or left edge, for example with an extra row and column of zeros.
+- id: cost
+  minor: true
+  idea: One pass over the grid each day to build the table, then O(1) for each rectangle.
+hints:
+- Start with an easier map that's just a single row of cells. What could you work out once so that any stretch of the row is quick to add up?
+- 'On the full map, try storing one number per cell: all the rain in the rectangle that runs from the map''s top-left corner to that cell. How could a few of those numbers give you a rectangle in the middle of the map?'
+- Start from the big rectangle that ends at your rectangle's bottom-right corner, then take away the part above and the part to the left. Did you take any area away twice? The same idea helps you fill in the table.
+reference_solution: |
+  Let T[r][c] be the rainfall in the first r rows and the first c columns, with a row and a column of zeros at the start. Fill it in with T[r][c] = cell + T[r-1][c] + T[r][c-1] - T[r-1][c-1]. For rows r1 to r2 and columns c1 to c2, the total is T[r2][c2] - T[r1-1][c2] - T[r2][c1-1] + T[r1-1][c1-1]. The last term puts back the corner that was subtracted twice. Rebuild the table once a day.
+time_complexity: O(rows x cols) to build, O(1) per rectangle
+space_complexity: O(rows x cols)

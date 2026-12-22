@@ -1,0 +1,28 @@
+id: trail-summit-few-readings
+pattern: binary-search
+title: Finding the summit with few readings
+prompt: |
+  A hiking trail has a marker every meter for 30 kilometers. The ground climbs all the way to one summit and then goes down all the way to the end, with no flat parts. A drone can measure the height at any marker, but every measurement uses battery. Find the summit marker with as few measurements as you can.
+rubric:
+- id: slope-question
+  idea: Turns the search into a yes/no question about a marker, is the trail still climbing here, whose answer changes from yes to no exactly once.
+- id: compare-neighbors
+  idea: Answers that question by measuring a marker and the one right next to it.
+- id: test-middle
+  idea: Asks the question at the middle of the remaining range.
+- id: discard-half
+  idea: If the trail is climbing there, the summit is further along. If it's going down, the summit is that marker or an earlier one. Drops the other half and repeats.
+- id: ends
+  minor: true
+  idea: Still works when the summit is the very first or very last marker.
+- id: log-cost
+  minor: true
+  idea: Takes about 15 rounds of two measurements for 30,000 markers, instead of up to 30,000 measurements.
+hints:
+- One height on its own doesn't say much. What could you learn from the heights at two markers right next to each other?
+- Two neighboring heights tell you whether you're on the way up or on the way down. If you're on the way up, where can the summit not be?
+- Check the slope halfway along whatever part of the trail is left. Each check rules out about half of it. When the ground is going down at the halfway point, could that marker still be the summit?
+reference_solution: |
+  Let low be the first marker and high the last. While low < high, take mid = (low + high) / 2 and measure mid and mid + 1. If mid + 1 is higher, the trail is still climbing, so set low = mid + 1. Otherwise the summit is mid or earlier, so set high = mid. When low and high meet, that marker is the summit. Each round uses two measurements and halves the range.
+time_complexity: O(log n) measurements
+space_complexity: O(1)

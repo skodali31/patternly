@@ -1,0 +1,28 @@
+id: word-path-in-letter-tiles
+pattern: backtracking
+title: Tracing a word through letter tiles
+prompt: |
+  A word game shows a grid of letter tiles. A word counts if you can trace it by moving from tile to neighboring tile (up, down, left, or right) without using the same tile twice. Given a grid and a word, decide whether the word can be traced.
+rubric:
+- id: try-starts
+  idea: Tries every tile that matches the word's first letter as a starting point.
+- id: extend-one-letter
+  idea: From the current tile, tries each neighbor that matches the next letter.
+- id: mark-used
+  idea: Marks the tiles on the current path so none is used twice.
+- id: undo-mark
+  idea: When a tile leads nowhere, unmarks it and returns to the tile before it to try another direction.
+- id: finish
+  minor: true
+  idea: Succeeds when the last letter is matched, and answers no once every start and direction has failed.
+- id: cost
+  minor: true
+  idea: Exponential in the length of the word in the worst case, but wrong letters cut most paths short.
+hints:
+- If you traced the word with your finger, where could you start, and what would you do when you hit a dead end?
+- Follow the word one letter at a time, stepping only to neighbors with the right letter. How do you avoid stepping on a tile you've already used in this attempt?
+- Mark each tile as you step on it. If none of its neighbors work out, you have to step back and try another way. What should happen to the mark on the tile you're leaving, and why?
+reference_solution: |
+  For each tile, call trace(tile, position in the word). If the tile is off the grid, already used, or has the wrong letter, return no. If this was the last letter, return yes. Otherwise mark the tile, call trace on its four neighbors with the next position, and clear the mark before returning, so other paths can use the tile. The word can be traced if any starting tile returns yes.
+time_complexity: O(cells x 3^L) worst case for a word of length L
+space_complexity: O(L) for the recursion

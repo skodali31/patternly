@@ -1,0 +1,28 @@
+id: inbox-starred-first
+pattern: dutch-national-flag
+title: Starred first, spam last
+prompt: |
+  A mail app on a tiny smartwatch keeps its message list in one fixed array. Each message is starred, normal, or spam. Before showing the list, the watch must put starred messages first, normal ones next, and spam last. There's no memory for a second list, a message can only move by swapping places with another one, and the battery allows a single pass. The order within each group doesn't matter.
+rubric:
+- id: four-parts
+  idea: 'Keeps the list split into parts as it works: starred at the front, then normal, then unchecked, then spam at the back, with a marker at each border.'
+- id: starred-swap
+  idea: Swaps a starred message to the end of the starred part and then moves on, because the message that comes back has already been checked.
+- id: spam-swap-recheck
+  idea: Swaps spam to the front edge of the spam part at the back, then checks the message that came back before moving on.
+- id: normal-stays
+  idea: Leaves a normal message where it is and goes to the next one.
+- id: stop-condition
+  minor: true
+  idea: Stops when the unchecked part is empty rather than at the end of the array, since going further would pull spam forward again.
+- id: linear-in-place
+  minor: true
+  idea: One pass, O(n) time, with only a few positions remembered.
+hints:
+- Say the watch has checked half of the messages. Where should the ones it has checked be sitting, and where should the unchecked ones be?
+- Grow a starred section from the front and a spam section from the back. Everything in between is either normal or not checked yet. Which borders do you need to keep track of?
+- Swapping spam to the back hands you a message nobody has looked at. Swapping a starred message to the front hands you one you've already seen. How should that change what you do next? And when is there nothing left to check?
+reference_solution: |
+  Use three positions: starEnd = 0 (where the next starred message goes), i = 0 (the message being checked), and spamStart = n - 1 (where the next spam goes). While i <= spamStart: if message i is starred, swap it with starEnd and advance both; if it's normal, advance i; if it's spam, swap it with spamStart, lower spamStart, and look at position i again. Every step takes one message out of the unchecked part, so one pass is enough.
+time_complexity: O(n)
+space_complexity: O(1)

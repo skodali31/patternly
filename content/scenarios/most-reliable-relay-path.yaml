@@ -1,0 +1,29 @@
+id: most-reliable-relay-path
+pattern: dijkstra
+title: Most reliable path for a message
+prompt: |
+  A rescue team passes radio messages through relay stations. Each link between two stations has a known chance of delivering a message, such as 0.95, and links fail independently. The chance that a message makes it along a whole path is the product of the chances of its links. Find the path from base camp to the summit team with the highest chance.
+rubric:
+- id: weighted-graph
+  minor: true
+  idea: Models stations as nodes and links as edges labeled with their chance of success.
+- id: track-product
+  idea: Keeps the best chance found so far for each station, starting at 1 for base camp and 0 for the rest, and multiplies by a link's chance to extend a path.
+- id: max-queue
+  idea: Uses a priority queue to always continue from the unsettled station with the highest chance.
+- id: improve-neighbors
+  idea: Updates a neighbor when going through the current station gives it a higher chance.
+- id: why-settled
+  minor: true
+  idea: Explains that a station's chance is final once it's taken from the queue, because multiplying by a number no bigger than 1 can never raise it.
+- id: rebuild-path
+  minor: true
+  idea: Remembers which station each one was reached from, and follows those links back to list the path.
+hints:
+- Suppose you know the best chance of reaching one station. How do you get the chance of reaching its neighbor through it?
+- Making a path longer can lower its chance but never raise it. So of all the stations you've reached but not settled, which one's chance can't get any better?
+- Settle stations from the highest chance down. Each time, see whether going through the new station beats what its neighbors already have. What should your queue hand you first, and what chance does base camp start with?
+reference_solution: |
+  Set chance[base] = 1 and every other chance to 0, and keep a max-priority queue ordered by chance. Pop the station with the highest chance and skip it if the entry is outdated. For each link, compute chance[station] x link. If that beats the neighbor's stored chance, store it, note this station as the one before it, and push the neighbor. Stop when the summit team is popped, then follow the notes back to base camp. Using the negative log of each chance and finding the smallest sum works too.
+time_complexity: O((V + E) log V)
+space_complexity: O(V)

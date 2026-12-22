@@ -1,0 +1,28 @@
+id: food-bank-van-load
+pattern: dynamic-programming
+title: Filling a van with the most meals
+prompt: |
+  A food bank has one van that can carry 800 kg. Each donated crate has a weight in whole kilograms and a number of meals inside, and a crate is either loaded or left behind. Choose the crates that provide the most meals without going over the limit. Loading the crates with the most meals per kilogram first doesn't always give the best result.
+rubric:
+- id: subproblem
+  idea: Defines best[i][w] as the most meals possible using only the first i crates with a weight limit of w.
+- id: load-or-leave
+  idea: For each crate, takes the better of leaving it (best[i-1][w]) and, if it fits, loading it (its meals plus best[i-1][w - its weight]).
+- id: base-cases
+  idea: With no crates to choose from, the answer is 0 meals for every limit.
+- id: once-each
+  idea: Makes sure a crate is loaded at most once, by building on the answers from before that crate (or by going from high weights to low when keeping a single row).
+- id: order
+  minor: true
+  idea: Fills in the table crate by crate, for every limit from 0 to 800.
+- id: cost
+  minor: true
+  idea: O(number of crates x weight limit) time.
+hints:
+- 'Take one crate and think only about it: either it goes on the van or it doesn''t. What''s left to decide in each case?'
+- If the crate goes on, there's less room for the other crates. So you'd want to know the best result for fewer crates and for smaller limits too. What two numbers describe each of those smaller questions?
+- Make a table with a row for each crate and a column for each weight limit up to 800. Each entry compares leaving the crate with loading it. Which row should that comparison look at, so that a crate can't be loaded twice?
+reference_solution: |
+  Let best[i][w] be the most meals from the first i crates with a limit of w kg, and best[0][w] = 0 for every w. For each crate i and each w from 0 to 800, start with best[i-1][w]. If the crate fits, compare that with meals[i] + best[i-1][w - weight[i]] and keep the larger. The answer is best[n][800], and walking back through the table shows which crates were loaded. One row is enough if w goes from high to low.
+time_complexity: O(n x W) for a weight limit W
+space_complexity: O(n x W), or O(W) with one row

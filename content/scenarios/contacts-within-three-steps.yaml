@@ -1,0 +1,28 @@
+id: contacts-within-three-steps
+pattern: bfs
+title: Everyone within three steps of you
+prompt: |
+  A networking app wants to show each member everyone who is at most three steps away: their contacts are one step away, their contacts' contacts are two, and so on. Each person should be labeled with their smallest number of steps. You can look up any member's contact list. Some lists have thousands of names, and they overlap a lot.
+rubric:
+- id: graph-model
+  minor: true
+  idea: Models members as nodes and contacts as edges.
+- id: rings
+  idea: 'Works outward one step at a time: all direct contacts first, then all of their new contacts, then a third round.'
+- id: queue
+  idea: Uses a first-in, first-out queue (or one list per round) so closer people are always handled before farther ones.
+- id: visited-once
+  idea: Labels a person the first time they're reached and skips them after that, so overlapping lists don't add anyone twice or change their number.
+- id: stop-at-three
+  idea: Doesn't look past people who are three steps away, instead of walking the whole network.
+- id: why-smallest
+  minor: true
+  idea: Explains that because rounds go in order of distance, the first label is the smallest. Following one chain as deep as possible first could label someone with too many steps.
+hints:
+- Someone might be a contact of your contact and also one of your own contacts. Which number should they get, and how would you make sure they get it?
+- Work in rounds. Round one is your own contacts. How do you build round two from round one without listing anyone twice?
+- Keep a record of everyone you've labeled so far. In each round, look only at the people labeled in the previous round and label any of their contacts who don't have a number yet. When do you stop, and why is the first number someone gets the smallest one?
+reference_solution: |
+  Give the member step 0 and put them in a queue. Take people from the front. If a person is already at step 3, don't look at their contacts. Otherwise, every contact without a number gets this person's number plus one and goes to the back of the queue. People leave the queue in order of distance, so nobody's first number can be improved. Everyone numbered 1 to 3 goes on the page.
+time_complexity: O(V + E) for the people and links within three steps
+space_complexity: O(V)

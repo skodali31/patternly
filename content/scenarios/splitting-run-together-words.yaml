@@ -1,0 +1,28 @@
+id: splitting-run-together-words
+pattern: backtracking
+title: Splitting a hashtag into words
+prompt: |
+  A search tool has to read hashtags like "nowhereman", where the spaces are missing. Given a hashtag and a dictionary, list every way to split all of it into dictionary words. For example, "nowhereman" could be "now here man", "nowhere man", or "no where man".
+rubric:
+- id: try-each-word
+  idea: At the current position, tries every dictionary word that matches the text starting there.
+- id: solve-the-rest
+  idea: After choosing a word, splits the rest of the hashtag the same way.
+- id: undo-choice
+  idea: Then takes that word off the list and tries the next one that fits in the same spot.
+- id: record-at-end
+  idea: Saves the current list of words when it reaches the end of the hashtag exactly.
+- id: dead-end
+  minor: true
+  idea: Gives up on a path when no dictionary word fits at the current position.
+- id: cost
+  minor: true
+  idea: The number of splits can be exponential. Remembering positions that lead nowhere avoids repeating dead ends.
+hints:
+- What could the first word of "nowhereman" be? List all the options before going any further.
+- Once you choose a first word, what's left is a shorter hashtag. What do you do with it? And what do you do after you've explored everything that follows from that choice?
+- Keep a list of the words chosen so far. When should you save a copy of that list, and what do you have to do to it before trying a different word in the same spot?
+reference_solution: |
+  Recurse with (position, words so far). If the position is the end of the hashtag, save a copy of the words. Otherwise, for each possible end point after the position, check whether the text in between is in the dictionary. If it is, add it to the words, recurse from that end point, then remove it and try a longer piece. If nothing fits, the call returns without saving anything. Positions known to lead nowhere can be remembered and skipped.
+time_complexity: O(n x 2^n) worst case
+space_complexity: O(n) for the recursion, plus the saved splits

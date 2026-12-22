@@ -1,0 +1,28 @@
+id: half-price-train-voucher
+pattern: dijkstra
+title: One half-price ticket
+prompt: |
+  A traveler wants the cheapest train trip between two cities, changing trains as often as needed. Every direct train has a price. The traveler also has one voucher that makes a single ticket half price, and it can be used on any one leg of the trip. Find the lowest total cost.
+rubric:
+- id: weighted-graph
+  minor: true
+  idea: Models cities as nodes and direct trains as edges weighted by price.
+- id: voucher-state
+  idea: Keeps track of the city together with whether the voucher has been used, as two separate situations for each city.
+- id: two-ways
+  idea: While the voucher is unused, each train can be taken at full price (keeping the voucher) or at half price (using it up).
+- id: min-queue
+  idea: Uses a min-priority queue to always continue from the cheapest situation that isn't settled yet.
+- id: relax
+  idea: Lowers the cost of reaching a city and voucher situation whenever a cheaper way turns up.
+- id: answer
+  minor: true
+  idea: The answer is the cheaper of arriving with the voucher used and arriving with it unused.
+hints:
+- Imagine there were no voucher and you just wanted the cheapest trip. What extra thing does the traveler have to keep track of now?
+- Arriving in a city with the voucher still in hand is worth more than arriving there without it, even at the same cost. How could you keep those two situations apart?
+- Treat being in a city with the voucher and being there without it as two different places. Always continue from the place with the lowest cost so far. If you still have the voucher, what are the two ways to take each train?
+reference_solution: |
+  Make two states for each city: voucher unused and voucher used. Give the starting city with the voucher unused a cost of 0 and everything else infinity. Keep a min-priority queue of (cost, city, used). Pop the cheapest state. For each train leaving that city, try the full price and stay in the same voucher state, and if the voucher is unused, also try half the price and move to the used state. Push every state whose cost improves. The answer is the smaller cost of the destination's two states.
+time_complexity: O((V + E) log V)
+space_complexity: O(V)

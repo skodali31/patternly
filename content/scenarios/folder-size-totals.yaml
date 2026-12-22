@@ -1,0 +1,29 @@
+id: folder-size-totals
+pattern: dfs
+title: Total size of every folder
+prompt: |
+  A disk cleanup tool shows the total size of every folder on a drive, counting the files inside it and inside all of its subfolders, however deeply they're nested. For any folder, you can list its own files with their sizes and its direct subfolders. Describe how to get every folder's total while looking at each file only once.
+rubric:
+- id: tree
+  minor: true
+  idea: Sees the folders as a tree in which a folder's children are its subfolders.
+- id: subfolders-first
+  idea: Goes into each subfolder and finishes it completely before working out the current folder's total.
+- id: combine
+  idea: A folder's total is the size of its own files plus the totals that came back from its subfolders.
+- id: save-on-finish
+  idea: Saves each folder's total as it finishes, and the parent uses that number instead of adding up the files again.
+- id: base-case
+  minor: true
+  idea: A folder with no subfolders is just the sum of its own files.
+- id: linear
+  minor: true
+  idea: Every folder and file is visited once, so it's O(folders + files).
+hints:
+- Which folders on the drive have totals you could work out right away, without knowing anything about other folders?
+- A folder's total depends on the totals of its subfolders. So what has to be finished before you can finish the folder you're in?
+- Write one procedure that returns a folder's total and have it use itself on each subfolder. What does it add to the numbers that come back? And what should it do with the result so that no file is ever added up a second time?
+reference_solution: |
+  Write size(folder). It adds up the files directly in the folder, calls size on each subfolder, adds the results, saves the total for this folder, and returns it. Call it on the top folder. Folders without subfolders return right away, and each parent only uses totals that are already finished. If folders could be nested extremely deep, use your own stack in place of recursion.
+time_complexity: O(folders + files)
+space_complexity: O(depth) for the recursion, plus one saved total per folder

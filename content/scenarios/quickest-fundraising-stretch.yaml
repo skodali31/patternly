@@ -1,0 +1,29 @@
+id: quickest-fundraising-stretch
+pattern: sliding-window
+title: Fewest days to raise the goal
+prompt: |
+  A charity has ten years of daily donation totals, and no day is negative. For a report, it wants the smallest number of consecutive days in which donations added up to at least $50,000. Adding up every possible stretch of days takes too long.
+rubric:
+- id: contiguous-range
+  minor: true
+  idea: Treats the stretch as a range of days with a left end and a right end.
+- id: update-sum
+  idea: Moves the right end forward one day at a time and adds that day to the current stretch's sum, instead of adding the whole stretch again.
+- id: shrink-when-met
+  idea: While the sum is at least the goal, takes days off the left end, subtracting them from the sum.
+- id: track-shortest
+  idea: Records the length each time the goal is met and keeps the shortest one.
+- id: why-nonnegative
+  minor: true
+  idea: 'Explains that this relies on no day being negative: adding a day never lowers the sum, and removing one never raises it.'
+- id: linear-time
+  minor: true
+  idea: Each day is added once and removed at most once, so it's O(n).
+hints:
+- Say the last 12 days reached the goal. When the next day's donations come in, do you need to add everything up again to check the stretches that end there?
+- Keep the total for one stretch of days. Add the newest day at one end. When the stretch has raised enough, what could you try at the other end?
+- As long as the stretch still meets the goal, note how long it is and take off its oldest day. When it falls short, add the next day. Why would this go wrong if a day could be negative?
+reference_solution: |
+  Set left = 0, sum = 0, and best = infinity. For each day right, add its donations to sum. While sum >= 50,000, lower best to right - left + 1 if that's shorter, subtract the donations of day left, and move left forward. At the end best is the answer, or no stretch reached the goal if it's still infinity. Both ends only ever move forward.
+time_complexity: O(n)
+space_complexity: O(1)

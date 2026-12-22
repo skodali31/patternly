@@ -1,0 +1,29 @@
+id: splicing-cables-cheaply
+pattern: heap
+title: Splicing cables at the lowest cost
+prompt: |
+  An electrician has to join thousands of pieces of cable into one long cable. Joining two pieces costs as much as their combined length, and the joined piece goes back in the pile to be joined again. The order of the joins changes the total cost. Find the lowest possible total.
+rubric:
+- id: join-two-shortest
+  idea: Always joins the two shortest pieces in the pile.
+- id: why-shortest
+  minor: true
+  idea: Explains that a piece's length is paid for again in every later join it's part of, so long pieces should be joined as late as possible.
+- id: min-structure
+  idea: Keeps the lengths in a min-heap so the two shortest are always quick to get.
+- id: put-back
+  idea: Adds the joined length to the total cost and puts the joined piece back with the others.
+- id: until-one
+  minor: true
+  idea: Repeats until only one piece is left.
+- id: cost
+  minor: true
+  idea: O(n log n), compared with searching or re-sorting the pile after every join.
+hints:
+- Try it with pieces of length 1, 2, and 10. Which join should come first, and why does the order matter?
+- A piece's length is paid for again every time it's part of a later join. Which pieces would you rather pay for many times, and which only once?
+- Keep joining the two shortest pieces you have. A joined piece goes back in the pile, and it might be one of the shortest again. What structure hands you the smallest item quickly even while new items keep arriving?
+reference_solution: |
+  Put every length in a min-heap. While there's more than one piece, pop the two smallest, add their sum to the total cost, and push the sum back in. Short pieces get joined early and long ones late, so the lengths that are paid for over and over are the small ones. With n pieces there are n - 1 joins, and each takes three heap operations.
+time_complexity: O(n log n)
+space_complexity: O(n)

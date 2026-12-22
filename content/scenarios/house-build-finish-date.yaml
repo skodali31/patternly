@@ -1,0 +1,28 @@
+id: house-build-finish-date
+pattern: topological-sort
+title: When will the house be finished
+prompt: |
+  A builder has a list of jobs for a new house. Each job takes a known number of days and can start only when certain other jobs are done, like painting after plastering. There are enough crews to work on any number of jobs at once. What's the earliest day the whole house can be finished?
+rubric:
+- id: directed-graph
+  minor: true
+  idea: Models jobs as nodes with an arrow from each job to the jobs that wait for it.
+- id: ready-order
+  idea: Works out a job only after every job it waits for is worked out, for example by counting unfinished requirements and taking jobs whose count is zero.
+- id: latest-requirement
+  idea: A job's earliest start is the latest finish among the jobs it waits for, or day 0 if it waits for none.
+- id: add-duration
+  idea: A job's finish is its earliest start plus the number of days it takes.
+- id: latest-finish
+  idea: The answer is the latest finish of all the jobs.
+- id: loop
+  minor: true
+  idea: If some jobs never become ready, their requirements form a loop and the house can't be finished.
+hints:
+- Forget the whole house for a moment. What decides the earliest day that one job, like painting, can start?
+- A job has to wait for the slowest of the jobs before it. So what do you need to know about those jobs first? And which jobs can you work out straight away?
+- Keep a count of how many jobs each one is still waiting for, and only work out a job when its count reaches zero. When you've worked one out, what do you pass on to the jobs waiting for it? And how do you get the finish day for the whole house?
+reference_solution: |
+  Count each job's requirements and set every start to day 0. Queue the jobs with no requirements. Take a job from the queue: its finish is start + days. For each job waiting on it, move that job's start to this finish if that's later, and lower its count, queueing it once the count is 0. The largest finish is the answer. If some jobs were never queued, their requirements go around in a loop.
+time_complexity: O(V + E)
+space_complexity: O(V + E)

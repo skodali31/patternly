@@ -1,0 +1,28 @@
+id: auction-bids-around-reserve
+pattern: dutch-national-flag
+title: Splitting bids around a reserve price
+prompt: |
+  An auction site keeps millions of bids for one item in a single array. Rearrange the array so every bid below the reserve price comes first, then every bid exactly equal to it, then every bid above it. It has to happen inside the same array, in one pass. The order within each group doesn't matter.
+rubric:
+- id: three-groups
+  minor: true
+  idea: 'Sees that comparing a bid with the reserve puts it in exactly one of three groups: below, equal, or above.'
+- id: three-markers
+  idea: Keeps a marker where the below group ends, a marker where the above group begins, and a scanning marker for the unchecked bids in between.
+- id: below-swap-advance
+  idea: Swaps a bid below the reserve to the front marker and moves both the front marker and the scanner forward.
+- id: above-swap-stay
+  idea: Swaps a bid above the reserve to the back marker and moves that marker inward, but keeps the scanner where it is, because the bid that was swapped in hasn't been checked.
+- id: equal-skip
+  idea: Leaves a bid equal to the reserve where it is and just moves the scanner on.
+- id: linear-in-place
+  minor: true
+  idea: 'Stops when the scanner passes the back marker, so it''s one pass: O(n) time and O(1) extra space.'
+hints:
+- Compare any bid with the reserve and there are only three possible results. If part of the array were already arranged, which bids would you want gathered at each end?
+- Let the low bids collect at the front and the high bids collect at the back, while you check the bids in between one at a time. What do you need to remember about where each collection stops?
+- A low bid gets swapped to the front edge, and a high bid gets swapped to the back edge. After each kind of swap, ask whether you've already looked at the bid that just landed in front of you. Does that change whether you move on?
+reference_solution: |
+  Start with front = 0, scan = 0, and back = n - 1. While scan <= back, compare bid[scan] with the reserve. If it's lower, swap it with bid[front] and move front and scan forward. If it's equal, move scan forward. If it's higher, swap it with bid[back] and lower back by one, leaving scan alone so the new bid gets checked. When scan passes back, the three groups are in place.
+time_complexity: O(n)
+space_complexity: O(1)

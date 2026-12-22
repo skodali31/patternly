@@ -1,0 +1,29 @@
+id: no-back-to-back-shifts
+pattern: dynamic-programming
+title: Best pay with no back-to-back shifts
+prompt: |
+  A nurse can pick up extra night shifts over the next 60 days. Each night pays a different amount, and hospital rules say nobody works two nights in a row. Which nights should the nurse take to earn the most? Always grabbing the best-paid night first can go wrong: if three nights pay 200, 220, and 200, taking the 220 rules out both of the others.
+rubric:
+- id: subproblem
+  idea: Defines best[i] as the most that can be earned from the first i nights.
+- id: take-or-skip
+  idea: For each night, takes the larger of skipping it (best[i-1]) and working it (that night's pay plus best[i-2]).
+- id: base-cases
+  idea: Starts from best[0] = 0 and best[1] = the first night's pay.
+- id: order
+  minor: true
+  idea: Goes through the nights in order (or stores the results of a recursion), so the smaller answers are ready when they're needed.
+- id: recover-nights
+  minor: true
+  idea: Walks back through the choices to list which nights to work.
+- id: cost
+  minor: true
+  idea: O(n), instead of trying every combination of nights.
+hints:
+- Look only at the last night. The nurse either works it or doesn't. What does each choice mean for the nights before it?
+- If the nurse skips the last night, the question is the same with one night fewer. If the nurse works it, how many nights does the question shrink by?
+- Write down the best total for just the first night, then for the first two nights, then the first three, each time using answers you already have. Which two earlier answers does each new one depend on? And how could you work out afterwards which nights were chosen?
+reference_solution: |
+  Let best[0] = 0 and best[1] = pay[1]. For i from 2 to 60, best[i] = max(best[i-1], pay[i] + best[i-2]). best[60] is the most the nurse can earn. To list the nights, walk back from i = 60: if best[i] equals best[i-1], night i was skipped, so go to i - 1; otherwise it was worked, so note it and go to i - 2.
+time_complexity: O(n)
+space_complexity: O(n), or O(1) if you only need the total

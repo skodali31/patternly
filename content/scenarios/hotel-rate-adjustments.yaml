@@ -1,0 +1,30 @@
+id: hotel-rate-adjustments
+pattern: prefix-sum
+title: Applying thousands of rate changes
+prompt: |
+  A hotel has a nightly rate for each of the next 3,650 nights. The pricing team sends 200,000 adjustments, and each one says to add an amount (possibly negative) to every night from night a to night b. After all of them are applied, what's the rate for each night? Updating every night in every range takes too long.
+rubric:
+- id: mark-ends
+  idea: 'Records each adjustment in just two places: adds the amount at night a and subtracts it at the night after b.'
+- id: sweep
+  idea: Goes through the nights once, adding up the marks so far. That sum is the total adjustment for the night.
+- id: why-it-works
+  minor: true
+  idea: Explains that an adjustment joins the sum on its first night and leaves right after its last, so each night gets exactly the ones that cover it.
+- id: add-base
+  minor: true
+  idea: Adds the total adjustment to the night's original rate.
+- id: last-night
+  minor: true
+  idea: Handles a range that ends on the final night, for example with one extra slot.
+- id: cost
+  minor: true
+  idea: O(nights + adjustments), instead of nights times adjustments.
+hints:
+- Take one adjustment that covers nights 10 to 500. As you walk through the calendar, on which nights does its effect change?
+- Its effect starts on one night and stops after another. Could you write down just those two moments for each adjustment, instead of touching every night in between?
+- Make a list with one empty slot per night. For each adjustment, put something in the slot where it starts and something in the slot right after it ends. Then walk through the list once from the first night. What do you keep track of as you go?
+reference_solution: |
+  Make an array change with n + 1 zeros. For an adjustment of x from night a to night b, do change[a] += x and change[b + 1] -= x. Then walk through the nights with sum = 0: add change[night] to sum, and that night's new rate is its old rate plus sum. An adjustment counts from its first night until it's cancelled just past its last one, which is exactly the range it should cover.
+time_complexity: O(n + m) for n nights and m adjustments
+space_complexity: O(n)

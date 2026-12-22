@@ -1,0 +1,28 @@
+id: two-tables-feuding-guests
+pattern: dfs
+title: Two tables, no feuds
+prompt: |
+  A wedding planner has two long tables and a list of pairs of guests who must not sit at the same table. Decide whether every guest can be seated, and give a seating if there is one. Any number of people fit at a table.
+rubric:
+- id: graph-model
+  minor: true
+  idea: Models guests as nodes with an edge between two guests who are feuding.
+- id: seat-first
+  idea: Puts an unseated guest at either table to get started, since the first choice doesn't matter.
+- id: follow-feuds
+  idea: Seats everyone that guest is feuding with at the other table, and keeps following feuds from guest to guest, switching tables each time.
+- id: conflict
+  idea: If it reaches a guest who is already at the same table as someone they're feuding with, no seating exists.
+- id: every-group
+  idea: Starts again from any guest who still has no seat, because some groups of guests have no feuds with each other.
+- id: linear
+  minor: true
+  idea: Each guest and each feud is handled a constant number of times, so there's no need to try combinations.
+hints:
+- Seat one guest at the first table. Whose seats does that decide?
+- Each person you seat forces everyone they're feuding with to the other table, and that forces more people. Where could following those chains go wrong?
+- Keep following feuds from each newly seated guest, switching tables every step. What does it mean if you come to someone who's already seated at the wrong table? And what about guests that none of the chains reached?
+reference_solution: |
+  Start with nobody seated. For each guest without a table, put them at table 1 and explore from them: every guest they're feuding with goes to the other table, and you explore from that guest in turn. If a feuding guest already sits at the same table, report that it can't be done. When the exploring ends, go to the next guest who has no table. If no conflict ever comes up, the tables you've filled are a valid seating.
+time_complexity: O(V + E)
+space_complexity: O(V)

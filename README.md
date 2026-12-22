@@ -147,7 +147,7 @@ Local development, the API endpoints, demo limits, tracing, and CI are covered i
 
 | Folder | What's in it |
 |---|---|
-| [`content/`](content/) | The lessons: 15 patterns, 30 scenarios with their key ideas and hints, pattern notes, and the 60 graded sample answers |
+| [`content/`](content/) | The lessons: 15 patterns, 60 scenarios with their key ideas and hints, pattern notes, and the 60 graded sample answers |
 | [`backend/`](backend/) | The Python API, the tutor, the hint checker, the learning schedule, and the evaluation tools |
 | [`frontend/`](frontend/) | The React web app |
 | [`evals/runs/`](evals/runs/) | Saved results from every evaluation run |

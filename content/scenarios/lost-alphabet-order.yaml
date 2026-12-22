@@ -1,0 +1,28 @@
+id: lost-alphabet-order
+pattern: topological-sort
+title: Working out a lost alphabet
+prompt: |
+  Archaeologists found a long list of names in a language nobody can read. They believe the list is sorted by that language's own alphabet. Use the list to work out an order for the letters that fits it, or show that the list can't have been sorted.
+rubric:
+- id: compare-neighbors
+  idea: Compares each name with the next one in the list and finds the first position where they differ.
+- id: one-rule
+  idea: 'Takes one rule from each pair: the letter in the earlier name comes before the letter in the later name. Letters after that position say nothing.'
+- id: directed-graph
+  minor: true
+  idea: Models letters as nodes with an arrow from each letter to the ones that must come after it.
+- id: place-free-letters
+  idea: Repeatedly places a letter that no remaining letter has to come before, then removes the rules that start from it.
+- id: contradiction
+  idea: If letters are left but every one of them is waiting for another, the rules contradict each other and the list isn't sorted.
+- id: prefix-case
+  minor: true
+  idea: Notices that a name listed right before a shorter version of itself (like 'abc' before 'ab') also shows the list isn't sorted.
+hints:
+- Take two names that are next to each other in the list. What's the most you can learn from that one pair?
+- The first position where two neighboring names differ tells you that one letter comes before another. Once you've collected all of these rules, which letters could be first in the alphabet?
+- A letter can go next if no remaining letter has to come before it. Place it, cross out its rules, and look again. What would it mean if letters remain but every one of them is waiting for another?
+reference_solution: |
+  For each pair of neighboring names, find the first position where they differ and draw an arrow from the earlier name's letter to the later name's letter. If they never differ and the first name is longer, the list isn't sorted. Count the arrows coming into each letter and queue the letters that have none. Take a letter from the queue, add it to the alphabet, and lower the count of each letter it points to, queueing any that drop to 0. If some letters never leave, the rules form a loop and no alphabet fits.
+time_complexity: O(total letters in the list)
+space_complexity: O(distinct letters + rules)

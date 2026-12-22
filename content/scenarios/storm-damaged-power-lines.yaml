@@ -1,0 +1,28 @@
+id: storm-damaged-power-lines
+pattern: kruskal
+title: Cheapest repairs after a storm
+prompt: |
+  A storm knocked out many of the power lines between a region's substations, but some lines still work. Engineers have a repair price for every broken line. Choose which lines to repair so that every substation is connected to every other one, directly or through other substations, for the lowest total price.
+rubric:
+- id: group-working-lines
+  idea: Starts by grouping the substations that are still connected by working lines, since those connections are free.
+- id: sort-repairs
+  idea: Sorts the broken lines from the cheapest repair to the most expensive.
+- id: join-groups
+  idea: Goes through them in that order and repairs a line only if it connects two substations in different groups.
+- id: union-find
+  idea: Uses a union-find (disjoint set) structure to check whether two substations are already connected and to merge their groups.
+- id: stop
+  minor: true
+  idea: Stops when everything is in one group, or reports that it can't be done if the broken lines run out first.
+- id: cost
+  minor: true
+  idea: O(E log E), mostly from sorting.
+hints:
+- Before spending any money, which substations can already reach each other?
+- Think of the region as separate groups of substations that still have power lines between them. What does a repair have to do to be worth paying for?
+- Look at the repairs from the cheapest up and skip any line whose two ends can already reach each other. You'll keep asking whether two substations are in the same group, and you'll keep merging groups, so pick a structure that's fast at both (union-find). When are you done?
+reference_solution: |
+  Put each substation in its own union-find group, then merge the two ends of every working line. Sort the broken lines by repair price. For each one, if its ends are in different groups, pay for the repair and merge the groups; if not, skip it. Stop once a single group is left. If the list ends with more than one group, the region can't be fully reconnected.
+time_complexity: O(E log E)
+space_complexity: O(V)

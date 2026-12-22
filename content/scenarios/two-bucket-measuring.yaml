@@ -1,0 +1,28 @@
+id: two-bucket-measuring
+pattern: bfs
+title: Measuring exactly four liters
+prompt: |
+  A cleaner needs exactly 4 liters of water but only has a 5-liter bucket and a 3-liter bucket, with no markings on either. The only moves are filling a bucket to the top, emptying one out, or pouring one into the other until the first is empty or the second is full. Describe how a program could find the fewest moves that leave exactly 4 liters in one bucket. It should work for any two bucket sizes and any target.
+rubric:
+- id: state-node
+  idea: Describes a situation by the two water amounts together, and treats each pair as a state.
+- id: moves-as-edges
+  idea: 'Links each state to the states one move away: fill either bucket, empty either one, or pour in either direction.'
+- id: queue-by-level
+  idea: Explores from both buckets empty with a first-in, first-out queue, so every state one move away is handled before any state two moves away.
+- id: visited
+  idea: Remembers the states already reached so it never repeats one or goes in circles.
+- id: first-hit
+  minor: true
+  idea: Explains that the first time a state with the target amount comes up, it was reached in the fewest moves, because every move counts as one.
+- id: impossible
+  minor: true
+  idea: If there are no new states left to explore, the target can't be measured.
+hints:
+- At any moment, what do you need to know about the buckets to decide what can happen next?
+- The two amounts together describe everything. From a given pair of amounts there are at most six moves, and each leads to another pair. Which pairs can you reach in one move? In two?
+- List everything you can reach in one move, then everything new in two moves, and so on, skipping pairs you've already seen. What order does that suggest for handling the pairs? And what does it mean if you run out of new ones?
+reference_solution: |
+  A state is (a, b), the liters in each bucket. Put (0, 0) in a queue with 0 moves and mark it as seen. Take the front state. If either amount equals the target, return its move count. Otherwise try all six moves and queue each resulting state that hasn't been seen, with one more move. States come out in order of move count, so the first match uses the fewest. If the queue runs empty, the target is impossible.
+time_complexity: O(A x B) for bucket sizes A and B
+space_complexity: O(A x B)

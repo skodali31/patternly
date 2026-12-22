@@ -1,0 +1,28 @@
+id: lowest-mountain-pass
+pattern: kruskal
+title: Keeping the route as low as possible
+prompt: |
+  A trucking company avoids high mountain roads because of ice. For each road between two towns, it knows the height of the road's highest point. For a trip between two given towns, distance doesn't matter: the company wants the route whose highest point is as low as possible. Find that height.
+rubric:
+- id: limit-view
+  minor: true
+  idea: Rephrases the question as finding the lowest height limit at which the two towns are still connected using only roads under that limit.
+- id: sort-roads
+  idea: Sorts the roads from lowest to highest by their highest point.
+- id: add-in-order
+  idea: Opens the roads one at a time in that order, joining the groups of towns they connect.
+- id: union-find
+  idea: Uses a union-find (disjoint set) structure to merge groups and to check whether the two towns are in the same one.
+- id: stop-when-joined
+  idea: Stops as soon as the start and the destination are in the same group. The height of the road just added is the answer.
+- id: why-lowest
+  minor: true
+  idea: Explains that with every lower road already open the two towns were still apart, so any route needs a road at least this high.
+hints:
+- Imagine every road is closed and you may open them one at a time. Which one would you open first if you wanted to keep the trip low?
+- Open roads from the lowest to the highest. After each one, some towns can reach each other that couldn't before. What are you waiting for?
+- You need a quick way to ask whether the start and the destination are in the same connected group each time a road opens (union-find does this). What does the last road you opened tell you, and why couldn't another route do better?
+reference_solution: |
+  Sort the roads by highest point and put each town in its own union-find group. Take roads from the lowest up and merge the groups at their two ends. After each merge, check whether the start and destination share a group. The first time they do, the road just added is the answer, because all the lower ones together weren't enough. If the roads run out first, there's no route at all.
+time_complexity: O(E log E)
+space_complexity: O(V)

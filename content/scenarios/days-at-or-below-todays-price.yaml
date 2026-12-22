@@ -1,0 +1,27 @@
+id: days-at-or-below-todays-price
+pattern: monotonic-stack
+title: How long since the price was higher
+prompt: |
+  An investing app shows a number next to each day's closing price: how many days in a row, ending with that day, the price has been at or below that day's price. Prices arrive one day at a time and the history goes back decades, so walking backward day by day for each new price is too slow.
+rubric:
+- id: nearest-higher
+  idea: Sees that the count for a day stops at the most recent earlier day with a higher price.
+- id: falling-stack
+  idea: Keeps a stack of earlier days whose prices fall from bottom to top.
+- id: pop-lower
+  idea: When a new price arrives, pops every day whose price is at or below it, since a later day would never stop at one of those.
+- id: count-from-top
+  idea: The count is the distance to the day now on top, or every day so far if the stack is empty.
+- id: push-today
+  idea: Then pushes today onto the stack.
+- id: linear
+  minor: true
+  idea: Each day is pushed once and popped at most once, so it's O(n) overall.
+hints:
+- For today's price, which earlier day makes the count stop?
+- If today's price is higher than yesterday's, will a later day looking back ever need to stop at yesterday?
+- Keep only the earlier days that could still stop a later count, in order. A new price makes some of them useless. Which end do you remove them from? And what does the day that's left at that end tell you about today's count?
+reference_solution: |
+  Keep a stack of (day, price) with prices falling from bottom to top. When today's price arrives, pop entries while the top one's price is at or below it. If the stack is now empty, the count is the number of days so far; otherwise it's today's day number minus the day on top. Then push today. A popped day is hidden behind a more recent price that's at least as high, so it's never needed again.
+time_complexity: O(n) overall, O(1) per day on average
+space_complexity: O(n)
