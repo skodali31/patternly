@@ -144,8 +144,8 @@ is one run, so the accuracy difference from the baseline is within run-to-run no
 
 ### Minor rubric items
 
-The first version failed any answer that left out a rubric item, even one like "states the O(n) cost". Now 59
-of the 169 items are marked minor: cost statements, the framing ("treat the grid as a graph"), "why it works"
+The first version failed any answer that left out a rubric item, even one like "states the O(n) cost". For this
+run, 59 of the 169 items were marked minor: cost statements, the framing ("treat the grid as a graph"), "why it works"
 explanations, and edge-case details. A correct answer that states every core item passes without them, and
 hints only aim at core items. A simple count ("pass at 4 of 6") was tried on paper first and rejected: on the
 development labels it would have passed 5 of 27 failing answers (all missing the key idea) and failed 5 of 13

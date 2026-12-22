@@ -38,9 +38,10 @@ cd frontend && npm install && npm run dev      # http://localhost:5173, proxies 
 
 How a day works:
 
-- **Planner.** An overdue review comes first (the lowest box among the most overdue), then the next new
-  pattern in `patterns.yaml` order, then extra practice. A review uses a scenario the learner hasn't seen if
-  there is one.
+- **Planner.** An overdue review comes first (the lowest box among the most overdue), then a pattern that's new
+  to the learner, then extra practice. Each learner gets the patterns, and the four scenarios within each
+  pattern, in their own shuffled order that never changes. Within a pattern, scenarios they haven't seen come
+  before ones they have, and practice looks for an unseen one in any pattern first.
 - **Lesson.** Up to 4 attempts. Hints climb from level 1 to 3. A pass reveals the pattern; after the 4th failed
   attempt it's revealed anyway and counted as missed.
 - **Spaced repetition.** Leitner boxes per pattern, reviewed after 5, 7, 14, 30, or 60 days. Solving on the
@@ -144,7 +145,7 @@ pass teaches a wrong idea, stayed at 0% on both.
 first 81 drafts named the pattern or stated too much. The prompt forbids that, but a rule in the prompt wasn't enough, so every hint goes through a
 leak checker before the learner sees it (pattern name, 8+ words copied from the reference solution, and a judge
 model for "states too many missed ideas"), and a rejected hint goes back with the reason. The hard part is
-calibration: the checker catches all 40 planted leaks, but the judge also flags 18 of the 90 hand-written hints,
+calibration: the checker catches all 40 planted leaks, but the judge also flags 18 of the 90 hand-written hints it was run on,
 so it's stricter than the hint ladders were written to be. That's still unresolved.
 
 **Strict grading versus fair grading.** The first version failed any answer that left out a rubric item, so a

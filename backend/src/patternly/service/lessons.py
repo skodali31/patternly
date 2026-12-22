@@ -14,7 +14,7 @@ from psycopg import AsyncConnection
 
 from ..content.loader import Content
 from ..content.models import Scenario
-from ..learning.planner import plan
+from ..learning.planner import learner_order, plan
 from ..learning.scheduler import Outcome, Progress, schedule
 from ..learning.streaks import Streak, compute_streak
 from ..tutor.agent import AttemptResult
@@ -67,14 +67,14 @@ async def todays_lesson(conn: AsyncConnection, content: Content, learner: Learne
     if row is not None:
         return row
     scenarios_by_pattern: dict[str, list[str]] = {}
-    for s in content.scenarios.values():
-        scenarios_by_pattern.setdefault(s.pattern, []).append(s.id)
+    for scenario_id in learner_order(content.scenarios, learner.id):
+        scenarios_by_pattern.setdefault(content.scenarios[scenario_id].pattern, []).append(scenario_id)
     seen = await conn.execute(
         "SELECT scenario_id, max(local_date) FROM lessons WHERE learner_id = %s GROUP BY scenario_id", (learner.id,)
     )
     pick = plan(
         today,
-        list(content.patterns),
+        learner_order(content.patterns, learner.id),
         scenarios_by_pattern,
         await get_progress(conn, learner.id),
         {r[0]: r[1] for r in await seen.fetchall()},

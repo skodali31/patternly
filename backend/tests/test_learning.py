@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from patternly.learning.planner import pick_scenario, plan
+from patternly.learning.planner import learner_order, pick_scenario, plan
 from patternly.learning.scheduler import INTERVAL_DAYS, Outcome, Progress, schedule
 from patternly.learning.streaks import compute_streak
 
@@ -70,9 +70,32 @@ def test_practice_when_nothing_due_or_new():
     assert (pick.pattern, pick.kind) == ("b", "practice")
 
 
+def test_practice_prefers_unseen_then_the_scenario_seen_longest_ago():
+    progress = {
+        "a": Progress("a", 3, D + timedelta(days=4), 2, Outcome.CLEAN),
+        "b": Progress("b", 1, D + timedelta(days=1), 2, Outcome.MISSED),
+    }
+    seen = {"b1": D - timedelta(days=2), "b2": D - timedelta(days=1), "a1": D - timedelta(days=9)}
+    assert plan(D, CURRICULUM, SCENARIOS, progress, seen).scenario == "a2"  # b is due sooner, but has nothing new
+    assert plan(D, CURRICULUM, SCENARIOS, progress, {**seen, "a2": D - timedelta(days=5)}).scenario == "a1"
+
+
 def test_pick_scenario_least_recent_when_all_seen():
     seen = {"a1": D, "a2": D - timedelta(days=5)}
     assert pick_scenario(["a1", "a2"], seen) == "a2"
+
+
+def test_learner_order_is_stable_for_one_learner_and_varies_between_learners():
+    ids = [f"s{i}" for i in range(8)]
+    assert learner_order(ids, 1) == learner_order(reversed(ids), 1)
+    assert sorted(learner_order(ids, 1)) == ids
+    assert {learner_order(ids, n)[0] for n in range(200)} == set(ids)  # anyone's first can be any of them
+
+
+def test_learner_order_keeps_its_order_when_content_is_added():
+    ids = [f"s{i}" for i in range(8)]
+    grown = learner_order([*ids, "new1", "new2"], 7)
+    assert [i for i in grown if i in ids] == learner_order(ids, 7)
 
 
 # ---- streaks ----

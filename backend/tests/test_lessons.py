@@ -57,7 +57,20 @@ def test_todays_lesson_is_stable_within_a_day(clean_db, content):
 
     first, again = run(clean_db, fn)
     assert first == again
-    assert (first["scenario_id"], first["kind"], first["status"]) == ("s-a1", "new", "open")
+    assert (first["kind"], first["status"]) == ("new", "open")
+
+
+def test_learners_start_with_different_lessons(clean_db, content):
+    async def fn(conn, learner):
+        others = [Learner(learner.id + n, "", "UTC") for n in range(1, 30)]
+        for o in others:
+            await conn.execute(
+                "INSERT INTO learners (id, email, password_hash, timezone) VALUES (%s, %s, 'x', 'UTC')",
+                (o.id, f"{o.id}@x.test"),
+            )
+        return {(await todays_lesson(conn, content, o, NOON))["scenario_id"] for o in [learner, *others]}
+
+    assert run(clean_db, fn) == {"s-a1", "s-a2", "s-b1", "s-b2"}
 
 
 def test_pass_after_a_hint_finishes_and_schedules(clean_db, content):
@@ -83,19 +96,20 @@ def test_pass_after_a_hint_finishes_and_schedules(clean_db, content):
 
 def test_missed_pattern_comes_back_as_review(clean_db, content):
     async def fn(conn, learner):
-        await todays_lesson(conn, content, learner, NOON)
+        first = await todays_lesson(conn, content, learner, NOON)
         for _ in range(MAX_ATTEMPTS):
             _, lesson = await submit_attempt(conn, content, learner, "wrong", NOON, fake_grader)
         assert (lesson["status"], lesson["outcome"]) == ("revealed", "missed")
         tomorrow = await todays_lesson(conn, content, learner, NOON + timedelta(days=1))
         later = await todays_lesson(conn, content, learner, NOON + timedelta(days=5))
-        return tomorrow, later
+        return first, tomorrow, later
 
-    tomorrow, later = run(clean_db, fn)
+    first, tomorrow, later = run(clean_db, fn)
     # Not the next day: a new pattern comes first.
-    assert (tomorrow["pattern_id"], tomorrow["kind"]) == ("pat-b", "new")
+    assert tomorrow["kind"] == "new" and tomorrow["pattern_id"] != first["pattern_id"]
     # Five days later, the same pattern with a scenario the learner hasn't seen.
-    assert (later["pattern_id"], later["kind"], later["scenario_id"]) == ("pat-a", "review", "s-a2")
+    assert (later["pattern_id"], later["kind"]) == (first["pattern_id"], "review")
+    assert later["scenario_id"] != first["scenario_id"]
 
 
 def test_clean_pass_moves_on_to_a_new_pattern_and_extends_streak(clean_db, content):
