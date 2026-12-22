@@ -29,7 +29,7 @@ export interface Me {
 export interface Attempt {
   attempt: number
   answer: string
-  verdict: 'pass' | 'fail'
+  verdict: 'pass' | 'fail' | 'ungraded' // 'ungraded': the tutor wasn't available; no try used, never a miss
   ideas_hit: string[]
   ideas_total: number
   hint: string
@@ -48,16 +48,22 @@ export interface Reveal {
 export interface Lesson {
   date: string
   kind: 'new' | 'review' | 'practice'
-  status: 'open' | 'passed' | 'revealed'
+  status: 'open' | 'passed' | 'revealed' | 'ungraded' // 'ungraded': ended by asking for the answer
   scenario: { id: string; title: string; prompt: string }
   attempts: Attempt[]
   attempts_left: number
+  can_show_answer: boolean // the last answer went ungraded, so the learner may skip to the reveal
   reveal: Reveal | null
   next_review: string | null
 }
 
 export interface SubmitResult {
   attempt: Attempt
+  lesson: Lesson
+  streak: Streak
+}
+
+export interface RevealResult {
   lesson: Lesson
   streak: Streak
 }

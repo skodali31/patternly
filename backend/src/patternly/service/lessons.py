@@ -20,7 +20,7 @@ from ..learning.streaks import Streak, compute_streak
 from ..tutor.agent import AttemptResult
 from ..tutor.history import AttemptRecord, History, InMemoryHistory
 
-MAX_ATTEMPTS = 4  # after this many failed attempts the pattern is revealed (about 10 minutes)
+MAX_ATTEMPTS = 4  # after this many failed attempts the pattern is revealed (about 10 minutes); ungraded ones are free
 
 # Grades one attempt. Runs in a worker thread, since the tutor uses the synchronous API client.
 Grader = Callable[[Scenario, str, History, str], AttemptResult]
@@ -109,6 +109,49 @@ async def lesson_attempts(conn: AsyncConnection, lesson_id: int) -> list[dict]:
     return [dict(zip(keys, r, strict=True)) for r in await cur.fetchall()]
 
 
+def tries_left(lesson: dict, attempts: list[dict]) -> int:
+    return MAX_ATTEMPTS - _failed(attempts) if lesson["status"] == "open" else 0
+
+
+def can_show_answer(lesson: dict, attempts: list[dict]) -> bool:
+    """Whether the learner may end the lesson ungraded: their latest answer is one the tutor couldn't grade."""
+    return lesson["status"] == "open" and bool(attempts) and attempts[-1]["verdict"] == "ungraded"
+
+
+def _failed(attempts: list[dict]) -> int:
+    return sum(a["verdict"] == "fail" for a in attempts)
+
+
+async def _lock_open_lesson(conn: AsyncConnection, learner_id: int, today: date) -> dict:
+    """Today's unfinished lesson, locked until the transaction ends."""
+    import psycopg
+
+    try:
+        lesson = await _lesson_row(conn, learner_id, today, lock=True)
+    except psycopg.errors.LockNotAvailable:
+        raise LessonError(409, "An attempt for this lesson is already being graded.") from None
+    if lesson is None:
+        raise LessonError(404, "Open today's lesson first (GET /lessons/today).")
+    if lesson["status"] != "open":
+        raise LessonError(409, "Today's lesson is already finished. Come back tomorrow.")
+    return lesson
+
+
+async def show_answer(conn: AsyncConnection, learner: Learner, now: datetime) -> dict:
+    """End today's lesson without a grade, for a learner whose answer the tutor couldn't grade. Returns the lesson.
+
+    The day counts for the streak, but pattern_progress isn't touched: a pattern due for review stays due, and a
+    new one stays new, so it comes back another day.
+    """
+    today = local_today(now, learner.timezone)
+    async with conn.transaction():
+        lesson = await _lock_open_lesson(conn, learner.id, today)
+        if not can_show_answer(lesson, await lesson_attempts(conn, lesson["id"])):
+            raise LessonError(409, "You can only skip to the answer when the tutor couldn't grade your last try.")
+        await conn.execute("UPDATE lessons SET status = 'ungraded', finished_at = now() WHERE id = %s", (lesson["id"],))
+        return await _lesson_row(conn, learner.id, today)
+
+
 async def submit_attempt(
     conn: AsyncConnection,
     content: Content,
@@ -122,23 +165,15 @@ async def submit_attempt(
     """Grade an answer to today's lesson. Returns (attempt row, lesson row after the attempt).
 
     `graded_by` records which grader this is ("tutor" or "offline"). If the grader fails and there's a
-    `fallback` (the offline grader), the fallback grades the attempt instead and it's recorded as "offline".
+    `fallback` (the backup grader), the fallback grades the attempt instead and it's recorded as "offline".
+    An "ungraded" result is saved, but it doesn't use up a try or affect the outcome.
 
     Runs in one transaction with today's lesson locked, so two submissions can't race; a tutor error
     rolls everything back and nothing is saved.
     """
-    import psycopg
-
     today = local_today(now, learner.timezone)
     async with conn.transaction():
-        try:
-            lesson = await _lesson_row(conn, learner.id, today, lock=True)
-        except psycopg.errors.LockNotAvailable:
-            raise LessonError(409, "An attempt for this lesson is already being graded.") from None
-        if lesson is None:
-            raise LessonError(404, "Open today's lesson first (GET /lessons/today).")
-        if lesson["status"] != "open":
-            raise LessonError(409, "Today's lesson is already finished. Come back tomorrow.")
+        lesson = await _lock_open_lesson(conn, learner.id, today)
         scenario = content.scenarios[lesson["scenario_id"]]
         prior = await lesson_attempts(conn, lesson["id"])
         # The tutor sees this lesson's attempts: they set the hint level and the hints already shown.
@@ -152,7 +187,10 @@ async def submit_attempt(
         result = await asyncio.to_thread(grader, scenario, answer, history, str(learner.id))
         if (result.error or result.items is None) and fallback is not None:
             log.warning("Grader failed, using the fallback: %s", result.error)
+            failed_call = result
             result = await asyncio.to_thread(fallback, scenario, answer, history, str(learner.id))
+            # What the failed call cost still counts toward the daily budget (demo.py): ungraded tries are unlimited.
+            result.usages, result.judge_usages = failed_call.usages, failed_call.judge_usages
             graded_by = "offline"
         if result.error or result.items is None:
             raise LessonError(502, f"The tutor couldn't grade this attempt: {result.error}")
@@ -186,8 +224,8 @@ async def submit_attempt(
         )
         outcome = None
         if result.verdict == "pass":
-            outcome = Outcome.CLEAN if attempt["attempt"] == 1 else Outcome.HINTED
-        elif attempt["attempt"] >= MAX_ATTEMPTS:
+            outcome = Outcome.CLEAN if _failed(prior) == 0 else Outcome.HINTED
+        elif _failed([*prior, attempt]) >= MAX_ATTEMPTS:
             outcome = Outcome.MISSED
         if outcome is not None:
             await _finish(conn, learner.id, lesson, outcome, today)

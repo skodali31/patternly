@@ -30,6 +30,7 @@ export function lesson(over: Partial<Lesson> = {}): Lesson {
     scenario: { id: 's1', title: 'Longest calm stretch', prompt: 'Find the longest stretch of minutes...' },
     attempts: [],
     attempts_left: 4,
+    can_show_answer: false,
     reveal: null,
     next_review: null,
     ...over,

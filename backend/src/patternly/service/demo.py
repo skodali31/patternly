@@ -3,9 +3,9 @@
 Every limit is off unless its environment variable is set, so local development is unchanged.
 
 - PATTERNLY_DAILY_BUDGET_USD: once the tutor's spend since midnight UTC reaches this, attempts are graded by
-  the free offline grader until the next UTC day.
+  the free backup grader (offline.py) until the next UTC day.
 - PATTERNLY_TUTOR_ATTEMPTS_PER_LEARNER: tutor-graded attempts per learner per UTC day; later attempts that day
-  use the offline grader too.
+  use the backup grader too.
 - PATTERNLY_SIGNUPS_PER_IP_PER_HOUR: accounts (registered or guest) one IP address can create per hour.
 - PATTERNLY_PROXY_HOPS: how many proxies append to X-Forwarded-For in front of the API (1 for nginx alone,
   2 for CloudFront then nginx), so the client address is read from the right entry.

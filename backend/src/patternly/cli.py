@@ -420,7 +420,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
     if limits.daily_budget_usd is not None or limits.tutor_attempts_per_learner is not None:
         print(
             f"Demo limits: ${limits.daily_budget_usd} a day, {limits.tutor_attempts_per_learner} tutor attempts per "
-            "learner a day; past either, the offline grader takes over.",
+            "learner a day; past either, the backup grader takes over.",
             file=sys.stderr,
         )
     app = create_app(content, grader, secret=secret, limits=limits, grader_name="offline" if args.offline else "tutor")

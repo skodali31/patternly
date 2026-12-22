@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
 from patternly.service.app import create_app
 from patternly.service.demo import DemoLimits, SignupLimiter, client_ip
+from patternly.service.lessons import MAX_ATTEMPTS
 
 from .conftest import fake_grader, two_pattern_content
 
@@ -68,13 +70,13 @@ def test_limits_from_env(monkeypatch):
     assert DemoLimits.from_env() == DemoLimits(1.5, 5, None, 2)
 
 
-def test_daily_budget_switches_to_the_offline_grader(clean_db, content_dir):
+def test_daily_budget_switches_to_the_backup_grader(clean_db, content_dir):
     with make_client(clean_db, content_dir, DemoLimits(daily_budget_usd=0.05)) as client:
         login_as(client, sign_up(client))
         client.get("/lessons/today")
         # $0.00 and $0.03 spent before these two, both under $0.05; then $0.06 is over.
         assert [attempt(client)["graded_by"] for _ in range(3)] == ["tutor", "tutor", "offline"]
-        # The budget is shared: another learner gets the offline grader too.
+        # The budget is shared: another learner gets the backup grader too.
         login_as(client, sign_up(client, "other@x.test"))
         client.get("/lessons/today")
         assert attempt(client)["graded_by"] == "offline"
@@ -132,15 +134,67 @@ def test_offline_server_marks_attempts_offline(clean_db, content_dir):
         assert attempt(client)["graded_by"] == "offline"
 
 
-def test_tutor_failure_falls_back_to_the_offline_grader(clean_db, content_dir):
+def test_tutor_failure_falls_back_to_the_backup_grader(clean_db, content_dir):
     def failing(scenario, answer, history, learner_id):
-        r = fake_grader(scenario, answer, history, learner_id)
+        r = costly_grader(scenario, answer, history, learner_id)
         r.error, r.items = "BadRequestError: usage limit reached", None
         return r
 
     content = two_pattern_content(content_dir)
-    with TestClient(create_app(content, failing, secret=SECRET, database_url=clean_db)) as client:
+    limits = DemoLimits(daily_budget_usd=0.05)
+    with TestClient(create_app(content, failing, secret=SECRET, database_url=clean_db, limits=limits)) as client:
         login_as(client, sign_up(client))
         client.get("/lessons/today")
         a = attempt(client)
-        assert a["graded_by"] == "offline" and a["verdict"] == "fail" and a["hint"]
+        assert a["graded_by"] == "offline" and a["verdict"] == "ungraded" and a["hint"]
+        # What the failed calls cost still counts toward the daily budget: $0.06 after two.
+        attempt(client)
+        with psycopg.connect(clean_db) as conn:
+            assert conn.execute("SELECT sum(cost_usd) FROM attempts").fetchone()[0] == pytest.approx(0.06)
+        attempt(client)
+        with psycopg.connect(clean_db) as conn:
+            assert conn.execute("SELECT sum(cost_usd) FROM attempts").fetchone()[0] == pytest.approx(0.06)
+
+
+def test_without_the_tutor_a_lesson_never_ends_in_a_miss(clean_db, content_dir):
+    with make_client(clean_db, content_dir, DemoLimits(tutor_attempts_per_learner=0)) as client:
+        login_as(client, sign_up(client))
+        lesson = client.get("/lessons/today").json()
+        assert (lesson["attempts_left"], lesson["can_show_answer"]) == (MAX_ATTEMPTS, False)
+        # Nothing to skip yet.
+        assert client.post("/lessons/today/reveal").status_code == 409
+        hints = []
+        for _ in range(MAX_ATTEMPTS + 2):
+            r = client.post("/lessons/today/attempts", json={"answer": "right, but in other words"}).json()
+            assert (r["attempt"]["verdict"], r["attempt"]["graded_by"]) == ("ungraded", "offline")
+            assert (r["lesson"]["status"], r["lesson"]["attempts_left"]) == ("open", MAX_ATTEMPTS)
+            assert r["lesson"]["can_show_answer"] and r["lesson"]["reveal"] is None
+            hints.append(r["attempt"]["hint"])
+        assert hints[:4] == ["Placeholder nudge.", "Placeholder shape.", "Placeholder clue.", "Placeholder clue."]
+        assert client.get("/me").json()["streak"]["done_today"] is False
+
+        done = client.post("/lessons/today/reveal").json()
+        assert (done["lesson"]["status"], done["lesson"]["attempts_left"]) == ("ungraded", 0)
+        assert done["lesson"]["reveal"]["pattern"] and done["lesson"]["can_show_answer"] is False
+        assert done["lesson"]["next_review"] is None
+        assert (done["streak"]["current"], done["streak"]["done_today"]) == (1, True)
+        assert client.get("/reviews").json() == {"due": [], "upcoming": []}
+        assert client.get("/lessons/today").json() == done["lesson"]
+        assert client.post("/lessons/today/reveal").status_code == 409
+        assert client.post("/lessons/today/attempts", json={"answer": "more"}).status_code == 409
+
+
+def test_offline_server_can_still_run_out_of_tries(clean_db, content_dir):
+    from patternly.service.offline import offline_grader
+
+    app = create_app(
+        two_pattern_content(content_dir), offline_grader, secret=SECRET, database_url=clean_db, grader_name="offline"
+    )
+    with TestClient(app) as client:
+        login_as(client, sign_up(client))
+        client.get("/lessons/today")
+        assert [attempt(client)["verdict"] for _ in range(MAX_ATTEMPTS)] == ["fail"] * MAX_ATTEMPTS
+        assert client.get("/lessons/today").json()["status"] == "revealed"
+        login_as(client, sign_up(client, "other@x.test"))
+        client.get("/lessons/today")
+        assert attempt(client, "the first idea and the second idea")["verdict"] == "pass"

@@ -3,8 +3,8 @@ import { BLOCKS } from '../quilt'
 import Patch from './Patch'
 
 /**
- * The learner's quilt: every pattern has a fixed place, blank until its lesson is finished. Today's place is not
- * marked, since that would give away which pattern the lesson is about.
+ * The learner's quilt: every pattern has a fixed place, blank until a lesson on it is graded and finished. Today's
+ * place is not marked, since that would give away which pattern the lesson is about.
  */
 export default function Quilt({ reviews }: { reviews: Reviews | null }) {
   const learned = new Set([...(reviews?.due ?? []), ...(reviews?.upcoming ?? [])].map((r) => r.pattern))
@@ -20,7 +20,7 @@ export default function Quilt({ reviews }: { reviews: Reviews | null }) {
           learned.has(b.id) ? <Patch key={b.id} pattern={b.id} title={b.name} /> : <span key={b.id} className="blank" />,
         )}
       </div>
-      {reviews && have.length === 0 && <p className="first">Finish today's lesson to sew in your first block.</p>}
+      {reviews && have.length === 0 && <p className="first">Finish a graded lesson to sew in your first block.</p>}
       {have.length > 0 && <p className="sr-only">Learned: {have.map((b) => b.name).join(', ')}.</p>}
     </section>
   )

@@ -6,6 +6,7 @@ GET  /me                                  -> learner, streak, and reminder setti
 PUT  /me/reminders                        -> turn reminders on or off and pick their local hour
 GET  /lessons/today                       -> today's lesson (picked on first request of the day)
 POST /lessons/today/attempts              -> grade an explanation; returns the critique, hint, or reveal
+POST /lessons/today/reveal                -> end the lesson and see the answer, when the tutor couldn't grade it
 GET  /reviews                             -> patterns due for review, and upcoming ones
 GET/POST /reminders/unsubscribe           -> the link in reminder emails
 """
@@ -107,7 +108,7 @@ class MeOut(BaseModel):
 class AttemptOut(BaseModel):
     attempt: int
     answer: str  # the learner's own explanation
-    verdict: str
+    verdict: str  # "pass", "fail", or "ungraded" (the tutor wasn't available: no try used)
     ideas_hit: list[str]  # the rubric ideas the learner stated (missed ones stay hidden)
     ideas_total: int
     hint: str
@@ -136,6 +137,7 @@ class LessonOut(BaseModel):
     scenario: ScenarioOut
     attempts: list[AttemptOut]
     attempts_left: int
+    can_show_answer: bool  # POST /lessons/today/reveal is allowed
     reveal: RevealOut | None
     next_review: date | None
 
@@ -146,6 +148,11 @@ class AttemptIn(BaseModel):
 
 class SubmitOut(BaseModel):
     attempt: AttemptOut
+    lesson: LessonOut
+    streak: StreakOut
+
+
+class RevealedOut(BaseModel):
     lesson: LessonOut
     streak: StreakOut
 
@@ -177,7 +184,7 @@ def create_app(
     grader_name: str = "tutor",
 ) -> FastAPI:
     """`grader_name` is "offline" when `grader` is already the offline grader (patternly serve --offline)."""
-    from .offline import offline_grader
+    from .offline import backup_grader
 
     pool = make_pool(database_url)
     limits = limits or DemoLimits()
@@ -288,7 +295,7 @@ def create_app(
 
     async def lesson_out(conn, learner: L.Learner, row: dict) -> LessonOut:
         scenario = content.scenarios[row["scenario_id"]]
-        attempts = [_attempt(scenario, a) for a in await L.lesson_attempts(conn, row["id"])]
+        attempts = await L.lesson_attempts(conn, row["id"])
         reveal = next_review = None
         if row["status"] != "open":
             pattern = content.patterns[scenario.pattern]
@@ -299,15 +306,17 @@ def create_app(
                 time_complexity=scenario.time_complexity,
                 space_complexity=scenario.space_complexity,
             )
-            progress = (await L.get_progress(conn, learner.id)).get(scenario.pattern)
-            next_review = progress.due if progress else None
+            if row["status"] != "ungraded":  # an ungraded lesson schedules nothing
+                progress = (await L.get_progress(conn, learner.id)).get(scenario.pattern)
+                next_review = progress.due if progress else None
         return LessonOut(
             date=row["local_date"],
             kind=row["kind"],
             status=row["status"],
             scenario=ScenarioOut(id=scenario.id, title=scenario.title, prompt=scenario.prompt.strip()),
-            attempts=attempts,
-            attempts_left=0 if row["status"] != "open" else L.MAX_ATTEMPTS - len(attempts),
+            attempts=[_attempt(scenario, a) for a in attempts],
+            attempts_left=L.tries_left(row, attempts),
+            can_show_answer=L.can_show_answer(row, attempts),
             reveal=reveal,
             next_review=next_review,
         )
@@ -321,15 +330,23 @@ def create_app(
         now = clock()
         g, name = grader, grader_name
         if name == "tutor" and not await tutor_allowed(conn, learner.id, now, limits):
-            g, name = offline_grader, "offline"
-        # If the tutor fails (an outage, or the API key's spend limit), the offline grader steps in.
-        fallback = offline_grader if name == "tutor" else None
+            g, name = backup_grader, "offline"
+        # If the tutor fails (an outage, or the API key's spend limit), the backup grader steps in.
+        fallback = backup_grader if name == "tutor" else None
         a, row = await L.submit_attempt(conn, content, learner, body.answer.strip(), now, g, name, fallback)
         scenario = content.scenarios[row["scenario_id"]]
         return SubmitOut(
             attempt=_attempt(scenario, a),
             lesson=await lesson_out(conn, learner, row),
             streak=_streak(await L.get_streak(conn, learner, now)),
+        )
+
+    @app.post("/lessons/today/reveal")
+    async def reveal(learner: Me, conn: Conn) -> RevealedOut:
+        now = clock()
+        row = await L.show_answer(conn, learner, now)
+        return RevealedOut(
+            lesson=await lesson_out(conn, learner, row), streak=_streak(await L.get_streak(conn, learner, now))
         )
 
     @app.get("/reviews")

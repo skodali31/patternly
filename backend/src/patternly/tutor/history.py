@@ -14,7 +14,7 @@ class AttemptRecord:
     learner_id: str
     scenario_id: str
     attempt: int  # 1-based, per learner and scenario
-    verdict: str  # "pass" or "fail"
+    verdict: str  # "pass", "fail", or "ungraded" (the tutor wasn't available; see service/offline.py)
     items: dict[str, bool]  # rubric id -> hit
     hint: str
     hint_level: int | None  # None when the attempt passed
@@ -39,6 +39,6 @@ class InMemoryHistory:
 
 
 def next_hint_level(previous: list[AttemptRecord]) -> int:
-    """Level 1 on the first failed attempt, then one level stronger per failure, capped at 3."""
-    failures = sum(1 for r in previous if r.verdict == "fail")
-    return min(failures + 1, HINT_LEVELS[-1])
+    """Level 1 on the first failed attempt, then one level stronger per hint already shown, capped at 3."""
+    hinted = sum(1 for r in previous if r.verdict != "pass")
+    return min(hinted + 1, HINT_LEVELS[-1])
