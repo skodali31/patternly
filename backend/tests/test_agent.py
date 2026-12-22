@@ -13,7 +13,7 @@ from patternly.content.models import Pattern
 from patternly.content.split import write_split
 from patternly.evals.agent import AgentEvalConfig, run_agent_eval
 from patternly.evals.leaks import PlantedLeak, run_leak_eval, summarize
-from patternly.tutor.agent import MAX_HINT_REWRITES, TOOLS, run_attempt
+from patternly.tutor.agent import MAX_HINT_REWRITES, TOOLS, AttemptSession, run_attempt
 from patternly.tutor.history import AttemptRecord, InMemoryHistory, next_hint_level
 from patternly.tutor.leaks import LeakChecker, allowed_reveals, copied_run, names_pattern
 
@@ -148,6 +148,16 @@ def test_hint_level_climbs_and_caps():
     assert next_hint_level([]) == 1
     assert next_hint_level([_rec("fail")]) == 2
     assert next_hint_level([_rec("fail")] * 5) == 3
+    assert next_hint_level([_rec("ungraded")]) == 2  # that hint was shown too
+
+
+def test_history_doesnt_pass_on_word_matches_as_grades(content):
+    history = InMemoryHistory()
+    history.add(AttemptRecord("u", "s1", 1, "ungraded", {"idea-a": False, "idea-b": False}, "Placeholder nudge.", 1))
+    session = AttemptSession(content.scenarios["s1"], "u", "x", history, checker(content))
+    text, _ = session.run("read_history", {})
+    assert 'Attempt 1: not graded. Hint shown (level 1): "Placeholder nudge."' in text
+    assert "Items hit" not in text
 
 
 # ---- the loop ----

@@ -241,9 +241,11 @@ class AttemptSession:
             lines.append("No earlier attempts.")
         for r in self.previous:
             hit = [k for k, v in r.items.items() if v]
+            graded = f"{r.verdict}. Items hit: {', '.join(hit) or 'none'}."
+            if r.verdict == "ungraded":  # its items are word matches, too rough to show
+                graded = "not graded."
             lines.append(
-                f"Attempt {r.attempt}: {r.verdict}. Items hit: {', '.join(hit) or 'none'}."
-                + (f' Hint shown (level {r.hint_level}): "{r.hint}"' if r.hint else "")
+                f"Attempt {r.attempt}: {graded}" + (f' Hint shown (level {r.hint_level}): "{r.hint}"' if r.hint else "")
             )
         lines.append(f"If this attempt fails, give a level-{level} hint. {LEVEL_GUIDE[level]}")
         return "\n".join(lines)

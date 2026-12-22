@@ -18,6 +18,12 @@ test('different lead-in when revealed after running out of tries', () => {
   expect(screen.queryByText(/comes back/)).not.toBeInTheDocument()
 })
 
+test('an ungraded lesson: no verdict, and the review schedule is unchanged', () => {
+  render(<RevealPanel reveal={reveal} status="ungraded" nextReview={null} />)
+  expect(screen.getByText('The pattern is')).toBeInTheDocument()
+  expect(screen.getByText(/review schedule hasn't changed/)).toBeInTheDocument()
+})
+
 test('names in backticks are shown as code, without the backticks', () => {
   render(<RevealPanel reveal={{ ...reveal, summary: 'Everything before `low` is done.' }} status="passed" nextReview={null} />)
   expect(screen.getByText('low').tagName).toBe('CODE')

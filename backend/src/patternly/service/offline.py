@@ -1,4 +1,9 @@
-"""An offline grader for trying the app without API calls. Not a real tutor.
+"""Word-matching graders that make no API calls. Not a real tutor.
+
+- `offline_grader` is for trying the app (`patternly serve --offline`). Its fails count like the tutor's, so a
+  lesson can run out of tries.
+- `backup_grader` stands in when the tutor isn't available. Word matching misses most correct answers, so an
+  answer it can't match is "ungraded", never a fail.
 
 A rubric item counts as hit when the answer contains at least half of the item's longer words
 (compared on their first 5 letters, so "shrink" matches "shrinks"). The
@@ -42,3 +47,10 @@ def offline_grader(scenario: Scenario, answer: str, history: History, learner_id
         hint="" if passed else scenario.hints[level - 1],
         hint_source="" if passed else "fallback",
     )
+
+
+def backup_grader(scenario: Scenario, answer: str, history: History, learner_id: str) -> AttemptResult:
+    result = offline_grader(scenario, answer, history, learner_id)
+    if result.verdict == "fail":
+        result.verdict = "ungraded"
+    return result

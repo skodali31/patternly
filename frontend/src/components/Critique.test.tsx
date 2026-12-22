@@ -18,6 +18,16 @@ test('passed try: no hint', () => {
   expect(screen.queryByText(/Nudge|Shape|Strong clue/)).not.toBeInTheDocument()
 })
 
+test('an ungraded answer: says why, shows the hint, and no idea count', () => {
+  render(<Critique attempt={attempt({ attempt: 3, verdict: 'ungraded', graded_by: 'offline' })} />)
+  expect(screen.getByRole('heading', { name: 'Not graded' })).toBeInTheDocument()
+  expect(screen.getByText(/couldn't be fully graded/)).toBeInTheDocument()
+  expect(screen.getByText(/didn't use up a try/)).toBeInTheDocument()
+  expect(screen.getByText(/What happens when the range breaks/)).toBeInTheDocument()
+  expect(screen.queryByText(/key ideas|not yet|word matching/)).toBeNull()
+  expect(screen.queryByText('Keeps a running count.')).toBeNull()
+})
+
 test('says when the word-matching grader was used', () => {
   const { rerender } = render(<Critique attempt={attempt()} />)
   expect(screen.queryByText(/simple word matching/)).toBeNull()

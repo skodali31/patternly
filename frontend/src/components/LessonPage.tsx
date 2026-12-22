@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, api } from '../api/client'
-import type { Lesson, Streak } from '../api/types'
+import type { Attempt, Lesson, RevealResult, Streak } from '../api/types'
 import AnswerBox from './AnswerBox'
 import Critique from './Critique'
 import LessonCard from './LessonCard'
 import Steps from './Steps'
 import RevealPanel from './RevealPanel'
+
+/** Which try an attempt was: ungraded answers don't use one up, so they aren't counted. */
+function tryNumber(attempts: Attempt[], a: Attempt): number {
+  return attempts.filter((x) => x.verdict !== 'ungraded' && x.attempt <= a.attempt).length
+}
 
 interface Props {
   onStreak: (streak: Streak) => void
@@ -15,7 +20,7 @@ interface Props {
 /** Today's lesson: the scenario, the learner's tries with feedback, and the reveal when it ends. */
 export default function LessonPage({ onStreak, onUnauthorized }: Props) {
   const [lesson, setLesson] = useState<Lesson | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'grading' | 'showing' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // Kept in a ref so `fail` stays stable even if the parent passes a new function each render.
@@ -40,30 +45,31 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
     }
   }, [fail])
 
-  // After a try is graded, bring its result into view: the reveal if the lesson ended, else the feedback.
+  // After a try is graded (or the learner asks for the answer), bring its result into view: the reveal if the lesson ended, else the feedback.
   const result = useRef<HTMLDivElement>(null)
   const submitted = useRef(false)
   const tries = lesson?.attempts.length ?? 0
+  const status = lesson?.status
   useEffect(() => {
     if (!submitted.current) return
     submitted.current = false
     result.current?.focus({ preventScroll: true })
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     result.current?.scrollIntoView?.({ behavior: still ? 'auto' : 'smooth', block: 'start' })
-  }, [tries])
+  }, [tries, status])
 
-  async function submit(answer: string) {
-    setBusy(true)
+  async function update(doing: 'grading' | 'showing', request: () => Promise<RevealResult>) {
+    setBusy(doing)
     setError(null)
     try {
-      const graded = await api.submit(answer)
+      const updated = await request()
       submitted.current = true
-      setLesson(graded.lesson)
-      onStreak(graded.streak)
+      setLesson(updated.lesson)
+      onStreak(updated.streak)
     } catch (err) {
       fail(err)
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -93,20 +99,39 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
         {lesson.status !== 'open' && lesson.reveal && (
           <RevealPanel reveal={lesson.reveal} status={lesson.status} nextReview={lesson.next_review} />
         )}
-        {last && <Critique attempt={last} final={lesson.status !== 'open'} />}
+        {last && (
+          <Critique attempt={last} tryNumber={tryNumber(lesson.attempts, last)} final={lesson.status !== 'open'}>
+            {lesson.can_show_answer && (
+              <div className="skip">
+                <p>
+                  Revise it below, come back later, or see the answer now. Seeing it finishes today's lesson and counts
+                  toward your streak. Your review schedule stays the same, so this pattern comes back another day.
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy !== null}
+                  onClick={() => update('showing', api.showAnswer)}
+                >
+                  Show me the answer
+                </button>
+              </div>
+            )}
+          </Critique>
+        )}
       </div>
-      {/* Earlier tries fold away so the latest feedback and the answer box stay close together. */}
+      {/* Earlier answers fold away so the latest feedback and the answer box stay close together. */}
       {lesson.attempts.length > 1 && (
         <details className="earlier">
           <summary>
-            Earlier tries <span className="muted">({lesson.attempts.length - 1})</span>
+            Earlier answers <span className="muted">({lesson.attempts.length - 1})</span>
           </summary>
           <div>
             {lesson.attempts
               .slice(0, -1)
               .reverse()
               .map((a) => (
-                <Critique key={a.attempt} attempt={a} />
+                <Critique key={a.attempt} attempt={a} tryNumber={tryNumber(lesson.attempts, a)} />
               ))}
           </div>
         </details>
@@ -122,8 +147,8 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
         <AnswerBox
           key={lesson.attempts.length}
           attemptsLeft={lesson.attempts_left}
-          busy={busy}
-          onSubmit={submit}
+          busy={busy === 'grading'}
+          onSubmit={(answer) => update('grading', () => api.submit(answer))}
           initial={last?.answer}
         />
       )}

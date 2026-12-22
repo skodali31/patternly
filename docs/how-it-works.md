@@ -33,6 +33,7 @@ cd frontend && npm install && npm run dev      # http://localhost:5173, proxies 
 | `PUT /me/reminders` | Turns reminder emails on or off and sets the local hour they go out |
 | `GET /lessons/today` | Today's lesson, picked on the first request of the learner's local day |
 | `POST /lessons/today/attempts` | Grades an explanation: ideas hit (missed ones stay hidden), a hint, and the reveal when the lesson ends |
+| `POST /lessons/today/reveal` | Ends the lesson and shows the answer; only allowed when the tutor wasn't available to grade the last answer |
 | `GET /reviews` | Patterns due for review and upcoming ones |
 | `GET`/`POST /reminders/unsubscribe` | The link in reminder emails: shows a button, then turns reminders off |
 
@@ -43,7 +44,8 @@ How a day works:
   pattern, in their own shuffled order that never changes. Within a pattern, scenarios they haven't seen come
   before ones they have, and practice looks for an unseen one in any pattern first.
 - **Lesson.** Up to 4 attempts. Hints climb from level 1 to 3. A pass reveals the pattern; after the 4th failed
-  attempt it's revealed anyway and counted as missed.
+  attempt it's revealed anyway and counted as missed. Answers the tutor wasn't available to grade don't use up an
+  attempt ([below](#when-the-tutor-isnt-available)).
 - **Spaced repetition.** Leitner boxes per pattern, reviewed after 5, 7, 14, 30, or 60 days. Solving on the
   first try moves a pattern up a box, needing hints keeps it in place, and a miss sends it back to box 1, so it
   returns in 5 days. Even a miss waits that long: a review the next day would only test short-term memory, and
@@ -68,14 +70,32 @@ off unless their environment variable is set; production sets them in
 
 | Variable | Production | What happens past it |
 |---|---|---|
-| `PATTERNLY_DAILY_BUDGET_USD` | 1.00 | Tutor spend since midnight UTC reached it: every attempt uses the offline grader until the next UTC day |
-| `PATTERNLY_TUTOR_ATTEMPTS_PER_LEARNER` | 5 | That learner's later attempts today use the offline grader |
+| `PATTERNLY_DAILY_BUDGET_USD` | 1.00 | Tutor spend since midnight UTC reached it: every attempt uses the backup grader until the next UTC day |
+| `PATTERNLY_TUTOR_ATTEMPTS_PER_LEARNER` | 5 | That learner's later attempts today use the backup grader |
 | `PATTERNLY_SIGNUPS_PER_IP_PER_HOUR` | 5 | New accounts (registered or guest) from that address get a 429 |
 
-If the tutor itself fails (an outage, or the API key's own spend limit), the offline grader grades that attempt
+If the tutor itself fails (an outage, or the API key's own spend limit), the backup grader takes that attempt
 too, so the site keeps working. Each attempt records which grader handled it (`graded_by`), and the web app shows
-a note on any attempt the offline grader handled. The budget is checked before each attempt, so attempts submitted at the same moment can
-overshoot it slightly; a monthly spend limit on the API key is the hard ceiling.
+a note on any attempt the backup grader handled. The budget is checked before each attempt, so attempts submitted
+at the same moment can overshoot it slightly; a monthly spend limit on the API key is the hard ceiling.
+
+### When the tutor isn't available
+
+The backup grader (`service/offline.py`) matches words against the rubric. A match can be trusted, but a miss says
+little: it recognizes only 6 of the 60 reference solutions, and it passed none of the 27 development answers that
+should fail. Looser matching didn't fix that. Of 30 settings tried, none passed more than 12 reference solutions
+without also passing wrong development answers.
+
+So a match passes the lesson as usual, and anything else is recorded as `ungraded` instead of failed:
+
+- It doesn't use up an attempt and never counts as a miss. The learner sees a hand-written hint and a note that the
+  answer couldn't be fully graded. If the tutor is back for the next answer, the lesson carries on as normal.
+- After an ungraded answer the learner can ask for the answer. That finishes the lesson with the status `ungraded`:
+  the day counts for the streak, but the pattern's box and due date stay as they were, so it comes back another day.
+
+`patternly serve --offline` uses the same word matching, but there a miss counts as a failed attempt, so both a pass
+and running out of attempts can be reached without the tutor. To see ungraded answers locally, also without API
+calls, run `PATTERNLY_DAILY_BUDGET_USD=0 uv run patternly serve`.
 
 ## Tracing
 
@@ -109,8 +129,8 @@ a week-long trial with real learners, per learner id and overall. No such trial 
 
 - **Daily completion:** tester-days with a finished lesson, out of testers x days in the window (7 by default).
   Only days that are over in every time zone count, so a day still in progress isn't counted as missed.
-- **Hints to solve:** hints shown before the pass (one per failed attempt), averaged over solved lessons.
-  Lessons revealed after the last failed attempt are counted separately.
+- **Hints to solve:** hints shown before the pass (one per failed or ungraded attempt), averaged over solved
+  lessons. Lessons revealed after the last failed attempt, and ones that ended ungraded, are counted separately.
 - **Longest streak:** each tester's longest run of finished days inside the window, then the median.
 
 
@@ -184,7 +204,7 @@ which carries it over, and a test checks the nesting.
 **Letting anyone try it without an open-ended bill.** A public link on a resume means strangers can run up API
 costs. Rather than hide the app behind an invite code, the server tracks what the tutor spent today and switches
 to the free word-matching grader past a daily budget or a per-learner cap, and caps sign-ups per IP. The app keeps
-working either way and says which grader handled each attempt. The client IP has to come from the right
+working either way and says when an answer couldn't be fully graded. The client IP has to come from the right
 `X-Forwarded-For` entry, since anything before CloudFront's entry can be set by the client.
 
 **Testing without paying for it.** Every model call costs money, so the test suite uses a fake tutor and a scratch

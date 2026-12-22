@@ -8,7 +8,9 @@ from datetime import UTC, date, datetime, timedelta
 import psycopg
 import pytest
 
+from patternly.learning.scheduler import Outcome
 from patternly.service.auth import hash_password
+from patternly.service.db import apply_schema
 from patternly.service.lessons import (
     MAX_ATTEMPTS,
     Learner,
@@ -16,6 +18,7 @@ from patternly.service.lessons import (
     get_progress,
     get_streak,
     local_today,
+    show_answer,
     submit_attempt,
     todays_lesson,
 )
@@ -110,6 +113,108 @@ def test_missed_pattern_comes_back_as_review(clean_db, content):
     # Five days later, the same pattern with a scenario the learner hasn't seen.
     assert (later["pattern_id"], later["kind"]) == (first["pattern_id"], "review")
     assert later["scenario_id"] != first["scenario_id"]
+
+
+def ungraded(scenario, answer, history, learner_id):
+    """The backup grader, on an answer it can't confirm."""
+    r = fake_grader(scenario, answer, history, learner_id)
+    if r.verdict == "fail":
+        r.verdict = "ungraded"
+    return r
+
+
+def test_ungraded_tries_dont_count_once_the_tutor_is_back(clean_db, content):
+    async def fn(conn, learner):
+        await todays_lesson(conn, content, learner, NOON)
+        for _ in range(MAX_ATTEMPTS):
+            _, lesson = await submit_attempt(conn, content, learner, "my idea", NOON, ungraded, "offline")
+        assert lesson["status"] == "open"
+        # The tutor's pass is the first graded try, so it's a clean solve.
+        a, lesson = await submit_attempt(conn, content, learner, "right", NOON, fake_grader)
+        assert (a["attempt"], lesson["status"], lesson["outcome"]) == (MAX_ATTEMPTS + 1, "passed", "clean")
+
+        # Next day: the tutor's fails still use up all four tries, whatever happens in between.
+        day2 = NOON + timedelta(days=1)
+        await todays_lesson(conn, content, learner, day2)
+        for n in range(MAX_ATTEMPTS):
+            await submit_attempt(conn, content, learner, "my idea", day2, ungraded, "offline")
+            _, lesson = await submit_attempt(conn, content, learner, "wrong", day2, fake_grader)
+            assert lesson["status"] == ("open" if n < MAX_ATTEMPTS - 1 else "revealed")
+        assert lesson["outcome"] == "missed"
+
+    run(clean_db, fn)
+
+
+def test_showing_the_answer_leaves_the_review_schedule_alone(clean_db, content):
+    async def fn(conn, learner):
+        first = await todays_lesson(conn, content, learner, NOON)
+        await submit_attempt(conn, content, learner, "right", NOON, fake_grader)  # box 2, back in 7 days
+        before = (await get_progress(conn, learner.id))[first["pattern_id"]]
+
+        # The day it's due, the tutor is out.
+        due = NOON + timedelta(days=7)
+        review = await todays_lesson(conn, content, learner, due)
+        assert (review["pattern_id"], review["kind"]) == (first["pattern_id"], "review")
+        with pytest.raises(LessonError) as e:
+            await show_answer(conn, learner, due)
+        assert e.value.status == 409
+        await submit_attempt(conn, content, learner, "my idea", due, ungraded, "offline")
+        lesson = await show_answer(conn, learner, due)
+        assert (lesson["status"], lesson["outcome"]) == ("ungraded", None)
+        after = (await get_progress(conn, learner.id))[first["pattern_id"]]
+        assert after == before and (after.box, after.last_outcome) == (2, Outcome.CLEAN)
+        assert (await get_streak(conn, learner, due)).done_today
+
+        # Still due, so it's the next day's lesson.
+        again = await todays_lesson(conn, content, learner, due + timedelta(days=1))
+        assert (again["pattern_id"], again["kind"]) == (first["pattern_id"], "review")
+
+    run(clean_db, fn)
+
+
+def test_an_ungraded_new_pattern_stays_new(clean_db, content):
+    async def fn(conn, learner):
+        first = await todays_lesson(conn, content, learner, NOON)
+        await submit_attempt(conn, content, learner, "my idea", NOON, ungraded, "offline")
+        await show_answer(conn, learner, NOON)
+        assert await get_progress(conn, learner.id) == {}
+        tomorrow = await todays_lesson(conn, content, learner, NOON + timedelta(days=1))
+        assert (tomorrow["pattern_id"], tomorrow["kind"]) == (first["pattern_id"], "new")
+        assert tomorrow["scenario_id"] != first["scenario_id"]  # with a question they haven't seen
+
+    run(clean_db, fn)
+
+
+def test_the_answer_cant_be_skipped_to_after_a_graded_fail(clean_db, content):
+    async def fn(conn, learner):
+        await todays_lesson(conn, content, learner, NOON)
+        await submit_attempt(conn, content, learner, "my idea", NOON, ungraded, "offline")
+        await submit_attempt(conn, content, learner, "wrong", NOON, fake_grader)
+        with pytest.raises(LessonError) as e:
+            await show_answer(conn, learner, NOON)
+        assert e.value.status == 409
+
+    run(clean_db, fn)
+
+
+def test_schema_upgrade_allows_ungraded(clean_db):
+    """A database created before ungraded tries gets the wider checks, and applying the schema twice is fine."""
+
+    async def fn(conn, learner):
+        async with conn.transaction(force_rollback=True):
+            await conn.execute("ALTER TABLE attempts DROP CONSTRAINT attempts_verdict_check")
+            await conn.execute("ALTER TABLE attempts ADD CHECK (verdict IN ('pass', 'fail'))")
+            await conn.execute("ALTER TABLE lessons DROP CONSTRAINT lessons_status_check")
+            await conn.execute("ALTER TABLE lessons ADD CHECK (status IN ('open', 'passed', 'revealed'))")
+            await apply_schema(conn)
+            await apply_schema(conn)
+            cur = await conn.execute(
+                """SELECT conname, pg_get_constraintdef(oid) LIKE '%ungraded%' FROM pg_constraint
+                   WHERE conname IN ('attempts_verdict_check', 'lessons_status_check') ORDER BY conname"""
+            )
+            assert await cur.fetchall() == [("attempts_verdict_check", True), ("lessons_status_check", True)]
+
+    run(clean_db, fn)
 
 
 def test_clean_pass_moves_on_to_a_new_pattern_and_extends_streak(clean_db, content):

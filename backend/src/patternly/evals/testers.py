@@ -3,10 +3,11 @@
 Definitions (also in docs/how-it-works.md):
 - Trial window: `days` local days from `start`, only counting days that are over in every time zone, so a day
   still in progress somewhere never counts as missed.
-- Daily completion: tester-days with a finished lesson (passed or revealed) / (testers x days in the window).
+- Daily completion: tester-days with a finished lesson (passed, revealed, or ungraded) / (testers x days in the window).
   Every tester counts from `start`, so pick the day everyone had an account.
-- Hints to solve: for each passed lesson, the hints shown before the pass (one per failed attempt). Lessons
-  revealed after the last failed attempt are counted separately, since they were never solved.
+- Hints to solve: for each passed lesson, the hints shown before the pass (one per failed or ungraded attempt). Lessons
+  revealed after the last failed attempt, and lessons ended ungraded while the tutor was out, are counted
+  separately, since they were never solved.
 - Longest streak: each tester's longest run of consecutive finished days inside the window (no freezes), then
   the median across testers.
 """
@@ -24,8 +25,8 @@ from psycopg import AsyncConnection
 class LessonRow:
     learner_id: int
     local_date: date
-    status: str  # open, passed, revealed
-    hints: int  # attempts that showed a hint (failed attempts)
+    status: str  # open, passed, revealed, ungraded
+    hints: int  # attempts that showed a hint (failed or ungraded)
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class TesterStats:
     longest_streak: int
     passed: int
     revealed: int
+    ungraded: int
     hints_to_solve: list[int]
 
 
@@ -66,6 +68,7 @@ def tester_stats(learner_id: int, lessons: list[LessonRow], days: list[date]) ->
         longest_streak=longest_run(finished, days),
         passed=len(passed),
         revealed=sum(x.status == "revealed" for x in inside),
+        ungraded=sum(x.status == "ungraded" for x in inside),
         hints_to_solve=[x.hints for x in passed],
     )
 
@@ -85,6 +88,7 @@ def report(learner_ids: list[int], lessons: list[LessonRow], start: date, days: 
         "completion": finished_days / tester_days if tester_days else None,
         "passed": len(hints),
         "revealed": sum(t.revealed for t in testers),
+        "ungraded": sum(t.ungraded for t in testers),
         "mean_hints_to_solve": statistics.mean(hints) if hints else None,
         "first_try": sum(h == 0 for h in hints),
         "median_longest_streak": statistics.median([t.longest_streak for t in testers]) if testers else None,
@@ -108,7 +112,7 @@ def format_report(r: dict) -> str:
             if r["passed"]
             else "Hints to solve: no solved lessons yet"
         )
-        + f"; {r['revealed']} revealed unsolved",
+        + f"; {r['revealed']} revealed unsolved, {r['ungraded']} ended ungraded",
         f"Longest streak: median {num(r['median_longest_streak'], '{:g}')} days",
         "",
         f"{'learner':>8} {'days':>5} {'streak':>7} {'passed':>7} {'revealed':>9} {'hints/solve':>12}",
@@ -133,7 +137,7 @@ async def load(
     )
     ids = [r[0] for r in await cur.fetchall()]
     cur = await conn.execute(
-        """SELECT l.learner_id, l.local_date, l.status, count(a.id) FILTER (WHERE a.verdict = 'fail')
+        """SELECT l.learner_id, l.local_date, l.status, count(a.id) FILTER (WHERE a.verdict <> 'pass')
            FROM lessons l LEFT JOIN attempts a ON a.lesson_id = l.id
            WHERE l.learner_id = ANY(%s) AND l.local_date >= %s AND l.local_date < %s
            GROUP BY l.id ORDER BY l.learner_id, l.local_date""",

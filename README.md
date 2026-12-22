@@ -46,8 +46,8 @@ You can keep a daily streak and get a reminder email at the hour you choose if y
   pattern or gives away too much of the solution. Blocked hints get rewritten.
 - **It doesn't nitpick.** A correct explanation passes even if it skips minor points like stating the running
   time. The core idea is always required.
-- **The public demo can't run up a bill.** The tutor has a daily budget. Once it's used up, answers are graded
-  by simple word matching until the next day, and the app says so.
+- **The public demo can't run up a bill.** The tutor has a daily budget. Once it's used up, simple word
+  matching takes over until the next day. An answer it can't confirm is marked as not graded, never as wrong.
 
 ## Results
 
@@ -108,7 +108,7 @@ be buried. So each learner picks their own hour, in their own time zone.
 **A public demo without an open-ended bill.** A link on a resume means anyone can use it, and every graded answer
 costs money. Instead of hiding the app behind an invite code, the server tracks the tutor's spending each day and
 switches to free word-matching grading past a daily budget. It also limits how many accounts one network can
-create. The site keeps working either way and tells you which kind of grading you got.
+create. The site keeps working either way and tells you when an answer couldn't be fully graded.
 
 More technical notes (time zones, email rendering, deployment, tracing) are in
 [docs/how-it-works.md](docs/how-it-works.md#engineering-notes).
@@ -123,8 +123,9 @@ More technical notes (time zones, email rendering, deployment, tracing) are in
   ([details](docs/evaluation.md#moving-to-claude-opus-56)).
 - It hasn't been tested with real learners over time, so there's no evidence yet that the daily habit works for
   anyone.
-- On the live demo, once the daily budget is used up, grading falls back to word matching, which is much weaker
-  than the tutor.
+- On the live demo, once the daily budget is used up, grading falls back to word matching, which recognizes few
+  correct answers (6 of the 60 reference solutions). The rest go ungraded: they don't use up a try or count as a
+  miss, and you can ask to see the answer.
 - After the first tutor run, some hand grades on the development answers were corrected. That can bias them
   toward the tutor; the 20 held-out answers were never changed this way. Details in
   [docs/evaluation.md](docs/evaluation.md).

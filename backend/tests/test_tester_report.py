@@ -42,26 +42,27 @@ def test_report():
         LessonRow(1, day(4), "open", 1),  # opened, not finished
         LessonRow(2, day(1), "passed", 1),
         LessonRow(2, day(9), "passed", 0),  # after the trial
+        LessonRow(3, day(0), "ungraded", 2),  # finished while the tutor was out
     ]
     r = report([1, 2, 3], lessons, D, 7, day(30))
-    assert (r["days"], r["tester_days"], r["finished_days"]) == (7, 21, 4)
-    assert r["completion"] == 4 / 21
-    assert (r["passed"], r["revealed"], r["first_try"]) == (3, 1, 1)
-    assert r["mean_hints_to_solve"] == 1  # (0 + 2 + 1) / 3; the revealed lesson isn't a solve
-    assert [t.longest_streak for t in r["testers"]] == [3, 1, 0]
+    assert (r["days"], r["tester_days"], r["finished_days"]) == (7, 21, 5)
+    assert r["completion"] == 5 / 21
+    assert (r["passed"], r["revealed"], r["ungraded"], r["first_try"]) == (3, 1, 1, 1)
+    assert r["mean_hints_to_solve"] == 1  # (0 + 2 + 1) / 3; the revealed and ungraded lessons aren't solves
+    assert [t.longest_streak for t in r["testers"]] == [3, 1, 1]
     assert r["median_longest_streak"] == 1
     text = format_report(r)
-    assert "Daily completion: 19.0% (4 of 21 tester-days)" in text
+    assert "Daily completion: 23.8% (5 of 21 tester-days)" in text
     assert "Longest streak: median 1 days" in text
 
 
 def test_report_without_data():
     text = format_report(report([], [], D, 7, D))
     assert "no data" in text and "0 testers" in text
-    assert "Hints to solve: no solved lessons yet; 0 revealed unsolved" in text
+    assert "Hints to solve: no solved lessons yet; 0 revealed unsolved, 0 ended ungraded" in text
 
 
-def test_load_counts_failed_attempts_and_filters_testers(clean_db):
+def test_load_counts_hints_and_filters_testers(clean_db):
     async def go():
         async with await psycopg.AsyncConnection.connect(clean_db, autocommit=True) as conn:
             await apply_schema(conn)
@@ -78,7 +79,7 @@ def test_load_counts_failed_attempts_and_filters_testers(clean_db):
                 (ids[1], day(0), ids[1], day(8)),
             )
             lesson = (await cur.fetchone())[0]
-            for n, verdict in enumerate(["fail", "fail", "pass"], 1):
+            for n, verdict in enumerate(["fail", "ungraded", "pass"], 1):
                 await conn.execute(
                     """INSERT INTO attempts (lesson_id, attempt, answer, verdict, items, hint, hint_source,
                                              cost_usd, latency_s) VALUES (%s, %s, 'x', %s, '{}', '', '', 0, 0)""",

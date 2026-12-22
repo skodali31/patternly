@@ -69,6 +69,22 @@ CREATE TABLE IF NOT EXISTS reminders (
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS graded_by text NOT NULL DEFAULT 'tutor'
     CHECK (graded_by IN ('tutor', 'offline'));
 
+-- 'ungraded' attempts: the tutor wasn't available and the backup grader couldn't confirm the answer. An 'ungraded'
+-- lesson is one the learner ended after such an attempt by asking for the answer; its outcome stays null.
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'attempts'::regclass
+                   AND conname = 'attempts_verdict_check' AND pg_get_constraintdef(oid) LIKE '%ungraded%') THEN
+        ALTER TABLE attempts DROP CONSTRAINT IF EXISTS attempts_verdict_check;
+        ALTER TABLE attempts ADD CONSTRAINT attempts_verdict_check CHECK (verdict IN ('pass', 'fail', 'ungraded'));
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'lessons'::regclass
+                   AND conname = 'lessons_status_check' AND pg_get_constraintdef(oid) LIKE '%ungraded%') THEN
+        ALTER TABLE lessons DROP CONSTRAINT IF EXISTS lessons_status_check;
+        ALTER TABLE lessons ADD CONSTRAINT lessons_status_check
+            CHECK (status IN ('open', 'passed', 'revealed', 'ungraded'));
+    END IF;
+END $$;
+
 -- The grader's evidence for each rubric item (rubric id -> text), so a grade can be reviewed later. Kept on the
 -- server only: it can describe the rubric, which learners don't see.
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS evidence jsonb NOT NULL DEFAULT '{}';

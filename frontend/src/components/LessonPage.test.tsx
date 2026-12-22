@@ -78,3 +78,46 @@ test('running out of tries drops the last hint but keeps the earlier ones', asyn
   expect(screen.queryByText(/A leftover hint/)).not.toBeInTheDocument()
   expect(screen.getByText(/An earlier hint/)).toBeInTheDocument()
 })
+
+test('an ungraded answer keeps the tries, and the learner can ask for the answer', async () => {
+  const ungraded = attempt({ verdict: 'ungraded', graded_by: 'offline', answer: 'my idea' })
+  vi.spyOn(api, 'today').mockResolvedValue(lesson())
+  vi.spyOn(api, 'submit').mockResolvedValue({
+    attempt: ungraded,
+    lesson: lesson({ attempts: [ungraded], can_show_answer: true }),
+    streak: { ...streak, current: 0, done_today: false },
+  })
+  const showAnswer = vi.spyOn(api, 'showAnswer').mockResolvedValue({
+    lesson: lesson({ status: 'ungraded', attempts_left: 0, reveal, attempts: [ungraded] }),
+    streak,
+  })
+  const onStreak = vi.fn()
+  render(<LessonPage onStreak={onStreak} onUnauthorized={vi.fn()} />)
+
+  await userEvent.type(await screen.findByLabelText('Your explanation'), 'my idea')
+  expect(screen.queryByRole('button', { name: 'Show me the answer' })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Check my explanation' }))
+  expect(await screen.findByRole('heading', { name: 'Not graded' })).toBeInTheDocument()
+  expect(screen.getByText('4 tries left')).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Show me the answer' }))
+  expect(showAnswer).toHaveBeenCalledOnce()
+  expect(await screen.findByRole('heading', { name: 'Sliding window' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Show me the answer' })).toBeNull()
+  expect(screen.queryByLabelText('Your explanation')).toBeNull()
+  expect(onStreak).toHaveBeenLastCalledWith(streak)
+})
+
+test('ungraded answers are left out of the try numbers', async () => {
+  const attempts = [
+    attempt({ verdict: 'ungraded', graded_by: 'offline' }),
+    attempt({ attempt: 2 }),
+    attempt({ attempt: 3, verdict: 'ungraded', graded_by: 'offline' }),
+    attempt({ attempt: 4 }),
+  ]
+  vi.spyOn(api, 'today').mockResolvedValue(lesson({ attempts, attempts_left: 2 }))
+  render(<LessonPage onStreak={vi.fn()} onUnauthorized={vi.fn()} />)
+  expect(await screen.findByRole('heading', { name: 'Try 2: not yet' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Try 1: not yet' })).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { name: 'Not graded' })).toHaveLength(2)
+})

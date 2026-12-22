@@ -854,6 +854,12 @@ input[type='checkbox'] {
   color: #fff;
 }
 
+/* Neither right nor wrong, so neither card color. */
+.critique.ungraded {
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  color: var(--ink);
+}
+
 .critique header {
   display: flex;
   align-items: center;
@@ -880,7 +886,13 @@ input[type='checkbox'] {
   color: var(--pass);
 }
 
+.ungraded .badge-icon {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .critique .summary {
+  max-width: 42em;
   margin-top: 16px;
 }
 
@@ -945,6 +957,14 @@ input[type='checkbox'] {
 
 .hint .icon {
   margin-top: 4px;
+}
+
+.skip {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 42em;
+  margin-top: 22px;
 }
 
 .earlier > summary {
