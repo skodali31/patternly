@@ -6,6 +6,7 @@ import Critique from './Critique'
 import LessonCard from './LessonCard'
 import Steps from './Steps'
 import RevealPanel from './RevealPanel'
+import ScenarioCloth from './ScenarioCloth'
 
 /** Which try an attempt was: ungraded answers don't use one up, so they aren't counted. */
 function tryNumber(attempts: Attempt[], a: Attempt): number {
@@ -92,8 +93,11 @@ export default function LessonPage({ onStreak, onUnauthorized }: Props) {
   const last = lesson.attempts.at(-1)
   return (
     <div className="lesson-page">
-      <Steps status={lesson.status} />
-      <LessonCard lesson={lesson} />
+      <div className={`scenario ${lesson.status === 'open' ? '' : 'over'}`}>
+        <ScenarioCloth />
+        <Steps status={lesson.status} />
+        <LessonCard lesson={lesson} />
+      </div>
       {/* When the lesson is over, the reveal goes first so it isn't buried under the earlier tries. */}
       <div className="result" ref={result} tabIndex={-1}>
         {lesson.status !== 'open' && lesson.reveal && (

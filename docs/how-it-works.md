@@ -69,8 +69,9 @@ learner's quilt has a fixed place for each of the 15, blank until a lesson on th
 lesson that ends ungraded doesn't fill its place.
 
 Two rules keep it from spoiling a lesson. Nothing on the page may hint at today's pattern before the reveal, so the
-blank places aren't labeled and today's isn't marked. And a pattern in `content/patterns.yaml` without a block fails
-a test, so a new one can't ship with a stand-in.
+blank places aren't labeled and today's isn't marked. The patchwork beside the question
+(`frontend/src/components/ScenarioCloth.tsx`) is the same for every lesson and uses none of the patterns' blocks. And
+a pattern in `content/patterns.yaml` without a block fails a test, so a new one can't ship with a stand-in.
 
 ## Demo limits
 

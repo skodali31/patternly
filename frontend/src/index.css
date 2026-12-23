@@ -22,6 +22,7 @@
   --q-pink: #f7c5be;
   --q-black: #17181d;
   --q-white: #fffdfa;
+  --q-soft: #f0b3aa; /* a deeper shade of the scenario panel */
 
   /* Panels */
   --scenario: #f9d3cd;
@@ -65,6 +66,7 @@
     --q-pink: #e5b0a8;
     --q-black: #08090b;
     --q-white: #ece8e1;
+    --q-soft: #57292c;
 
     --scenario: #331c1f;
     --miss: #51320a;
@@ -646,13 +648,89 @@ input[type='checkbox'] {
   padding-top: var(--bar);
 }
 
+/* The question, on pink cloth with patchwork growing in from the right-hand edge. */
+.scenario {
+  position: relative;
+  container-type: inline-size;
+  background: var(--scenario);
+}
+
+.scenario > * {
+  --u: 72px; /* one patch */
+  --columns: 3;
+}
+
+.scenario-cloth {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc(var(--u) * var(--columns));
+  overflow: hidden;
+  transition: opacity 0.6s;
+}
+
+/* Once the lesson is over, the pattern's own block is the thing to look at. */
+.over .scenario-cloth {
+  opacity: 0.3;
+}
+
+/* Anchored to the bottom, so whole patches meet the panel below and any cut-off one is under the top bar. */
+.scenario-cloth svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: block;
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 10);
+}
+
+.stitches {
+  fill: none;
+  stroke: color-mix(in srgb, var(--q-red) 60%, var(--scenario));
+  stroke-width: 1;
+  stroke-dasharray: 3.2 2.6;
+  stroke-linecap: round;
+}
+
+.scenario > .steps,
+.scenario > .lesson {
+  position: relative;
+  padding-right: calc(var(--u) * var(--columns) + 32px);
+}
+
+@container (max-width: 899px) {
+  .scenario > * {
+    --columns: 2;
+  }
+}
+
+/* No room beside the text: the bottom row becomes a hem under it. */
+@container (max-width: 639px) {
+  .scenario > * {
+    --u: 48px;
+  }
+
+  .scenario-cloth {
+    top: auto;
+    width: 100%;
+    height: var(--u);
+  }
+
+  .scenario > .steps,
+  .scenario > .lesson {
+    padding-right: var(--gutter);
+  }
+
+  .scenario > .lesson {
+    padding-bottom: calc(var(--u) + 28px);
+  }
+}
+
 /* A quiet line at the top of the scenario panel: ticked, filled, or still to come. */
 .steps {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 26px;
   padding-inline: var(--gutter);
-  background: var(--scenario);
   font: 600 17px/1 var(--display);
 }
 
@@ -684,7 +762,6 @@ input[type='checkbox'] {
 
 .lesson {
   padding-top: 34px;
-  background: var(--scenario);
 }
 
 .lesson .meta {
@@ -1118,18 +1195,31 @@ code {
   grid-template-columns: repeat(5, 1fr);
   overflow: hidden;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--ink) 5%, var(--paper));
 }
 
 .first {
   grid-column: 1 / -1;
 }
 
-/* Unlearned places: plain cloth with the seams marked out in running stitch. */
+/* Unlearned places: pale cloth in four shades, with the seams marked out in running stitch. */
 .blank {
+  --shade: var(--q-red);
   aspect-ratio: 1;
+  background: color-mix(in srgb, var(--shade) 16%, var(--paper));
   border: 1px dashed color-mix(in srgb, var(--ink) 24%, transparent);
   border-width: 0 1px 1px 0;
+}
+
+.blank:nth-child(4n + 2) {
+  --shade: var(--q-yellow);
+}
+
+.blank:nth-child(4n + 3) {
+  --shade: var(--q-blue);
+}
+
+.blank:nth-child(4n) {
+  --shade: var(--q-green);
 }
 
 .blank:nth-child(5n) {
@@ -1141,7 +1231,8 @@ code {
 }
 
 .progress {
-  border-top: 1px solid var(--line);
+  background: var(--pass);
+  color: #fff;
 }
 
 .progress h3 {
@@ -1156,10 +1247,6 @@ code {
 .stats div {
   display: flex;
   flex-direction: column-reverse;
-}
-
-.stats dt {
-  color: var(--muted);
 }
 
 .stats dd {
@@ -1339,6 +1426,13 @@ code {
 
   .hero-quilt > .cloth > .patch:nth-child(4n + 2) {
     animation-delay: 0.2s;
+  }
+
+  .scenario-cloth g {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lay 0.6s var(--ease-out) both;
+    animation-delay: calc(0.1s + var(--i) * 0.05s);
   }
 
   .steps li,
